@@ -740,11 +740,11 @@ struct EditorialHomeView: View {
                 bg: Brand.darkRed,
                 fg: .white,
                 accent: .white,
-                pillBackground: Color(hex: 0x92011D),
+                pillBackground: Color(hex: 0x8E011C),
                 pillText: Color(hex: 0xF0D9DC),
                 divider: .white.opacity(0.22),
-                nestedBg: Color(hex: 0x8C011C),
-                nestedBorder: .white.opacity(0.18),
+                nestedBg: Color(hex: 0x7A0119),
+                nestedBorder: .white.opacity(0.14),
                 nestedFg: .white,
                 pinIconColor: .white.opacity(0.88),
                 isDarkSurface: true
@@ -758,8 +758,8 @@ struct EditorialHomeView: View {
                 pillBackground: Color(hex: 0xEBEBEB),
                 pillText: Color(hex: 0x6E6E6E),
                 divider: SavyTheme.deepNavy.opacity(0.12),
-                nestedBg: Color(hex: 0xF4F1EA),
-                nestedBorder: SavyTheme.deepNavy.opacity(0.11),
+                nestedBg: Color(hex: 0xDFDBD3),
+                nestedBorder: .white.opacity(0.16),
                 nestedFg: SavyTheme.deepNavy,
                 pinIconColor: Brand.darkRed,
                 isDarkSurface: false
@@ -769,11 +769,11 @@ struct EditorialHomeView: View {
             bg: SavyTheme.bottomNavTan,
             fg: SavyTheme.deepNavy,
             accent: SavyTheme.crimson,
-            pillBackground: Color(hex: 0xBCA489),
-            pillText: Color(hex: 0x4A443D),
+            pillBackground: Color(hex: 0xB89F7F),
+            pillText: Color(hex: 0x3D3731),
             divider: SavyTheme.deepNavy.opacity(0.16),
-            nestedBg: Color(hex: 0xC1A888),
-            nestedBorder: SavyTheme.deepNavy.opacity(0.14),
+            nestedBg: Color(hex: 0xA98F6E),
+            nestedBorder: .white.opacity(0.14),
             nestedFg: SavyTheme.deepNavy,
             pinIconColor: SavyTheme.deepNavy.opacity(0.6),
             isDarkSurface: false
@@ -1232,40 +1232,32 @@ private struct HomeSectionSplitRow: View {
                     anchorColumn
                         .frame(width: 268, alignment: .topLeading)
 
-                    Rectangle()
-                        .fill(colors.divider)
-                        .frame(width: 1)
-                        .padding(.vertical, 14)
-
                     previewArea
                         .frame(maxWidth: .infinity, alignment: .topLeading)
-                        .padding(.leading, 16)
-                        .padding(.trailing, 16)
-                        .padding(.vertical, 14)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 13)
+                        .background(SavyTheme.deepNavy)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     anchorColumn
                     if showsCompactPreview {
-                        Rectangle()
-                            .fill(colors.divider)
-                            .frame(height: 1)
-                            .padding(.horizontal, 14)
                         previewArea
-                            .padding(.horizontal, 14)
+                            .padding(.horizontal, 12)
                             .padding(.vertical, 12)
+                            .background(SavyTheme.deepNavy)
                     }
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(colors.bg)
+        .background(SavyTheme.deepNavy)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(.white.opacity(0.10), lineWidth: 1)
+                .stroke(.white.opacity(0.12), lineWidth: 1)
         )
-        .shadow(color: .black.opacity(0.20), radius: 8, y: 4)
+        .shadow(color: .black.opacity(0.28), radius: 10, y: 4)
     }
 
     private var showsCompactPreview: Bool {
@@ -1370,7 +1362,7 @@ private struct HomeSectionSplitRow: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
-            .frame(maxWidth: .infinity, minHeight: usesWideLayout ? 172 : (isReordering ? 94 : nil), alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: usesWideLayout ? 182 : (isReordering ? 94 : nil), alignment: .topLeading)
             .background(colors.bg)
         }
     }
@@ -1462,12 +1454,12 @@ private struct HomeSectionSplitRow: View {
             }
         }
         if usesWideLayout {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
                 SavyOntologyNetworkPreview(
                     colors: colors,
                     onOpenSection: onOpenSection
                 )
-                .frame(width: 248, height: 152)
+                .frame(width: 252, height: 156)
 
                 HomeWindowPaneFrame(
                     panes: panes,
@@ -1546,7 +1538,8 @@ private struct HomeWindowPaneFrame: View {
         return result
     }
 
-    private var paneHeight: CGFloat { usesWideLayout ? 75 : 64 }
+    private var paneHeight: CGFloat { usesWideLayout ? 74 : 64 }
+    private let paneSpacing: CGFloat = 8
 
     var body: some View {
         GeometryReader { geo in
@@ -1559,41 +1552,32 @@ private struct HomeWindowPaneFrame: View {
                 }
             }
         }
-        .frame(height: paneHeight * 2 + 1)
+        .frame(height: paneHeight * 2 + paneSpacing)
     }
 
     private func windowPage(_ items: [HomeWindowPaneItem], totalWidth: CGFloat) -> some View {
         let topRow = Array(items.prefix(columns))
         let bottomRow = items.count > columns ? Array(items.dropFirst(columns).prefix(columns)) : []
-        return VStack(spacing: 0) {
+        return VStack(spacing: paneSpacing) {
             paneRow(topRow)
-            Rectangle()
-                .fill(colors.nestedBorder)
-                .frame(height: 1)
             paneRow(bottomRow)
         }
-        .frame(width: totalWidth, height: paneHeight * 2 + 1)
-        .background(colors.nestedBg)
-        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .stroke(colors.nestedBorder, lineWidth: 1)
-        )
+        .frame(width: totalWidth, height: paneHeight * 2 + paneSpacing)
     }
 
     private func paneRow(_ rowItems: [HomeWindowPaneItem]) -> some View {
-        HStack(spacing: 0) {
+        HStack(spacing: paneSpacing) {
             ForEach(0..<columns, id: \.self) { col in
-                if col > 0 {
-                    Rectangle()
-                        .fill(colors.nestedBorder)
-                        .frame(width: 1)
-                }
                 if col < rowItems.count {
                     let item = rowItems[col]
                     HomeWindowPaneCell(item: item, colors: colors, height: paneHeight)
                 } else {
-                    Color.clear
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(.white.opacity(0.08))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .stroke(.white.opacity(0.06), lineWidth: 1)
+                        )
                         .frame(maxWidth: .infinity, minHeight: paneHeight, maxHeight: paneHeight)
                 }
             }
@@ -1631,7 +1615,7 @@ private struct HomeWindowPaneCell: View {
                 if let subtitle = item.subtitle, !subtitle.isEmpty {
                     Text(subtitle)
                         .font(.system(size: 11.5, weight: .regular))
-                        .foregroundStyle(colors.nestedFg.opacity(0.74))
+                        .foregroundStyle(colors.nestedFg.opacity(0.76))
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
@@ -1639,6 +1623,11 @@ private struct HomeWindowPaneCell: View {
             .padding(.horizontal, 11)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .leading)
+            .background(colors.nestedBg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(colors.nestedBorder, lineWidth: 1)
+            )
             .contentShape(Rectangle())
         }
         .accessibilityIdentifier(item.accessibilityID)
@@ -1672,9 +1661,9 @@ private struct SavyOntologyNetworkPreview: View {
     let onOpenSection: () -> Void
     @State private var selectedNodeID: String?
 
-    private var riseTogether: Color { colors.isDarkSurface ? Color(hex: 0x9CD1B0) : Color(hex: 0x3F6D52) }
-    private var tradeOff: Color { colors.isDarkSurface ? Color(hex: 0xDFC4A6) : Color(hex: 0x8F7252) }
-    private var predicts: Color { colors.isDarkSurface ? Color(hex: 0xF5B3B3) : Color(hex: 0x9C3E3E) }
+    private var riseTogether: Color { colors.isDarkSurface ? Color(hex: 0x9CD1B0) : Color(hex: 0x2D5A3F) }
+    private var tradeOff: Color { colors.isDarkSurface ? Color(hex: 0xDFC4A6) : Color(hex: 0x6E5539) }
+    private var predicts: Color { colors.isDarkSurface ? Color(hex: 0xF5B3B3) : Color(hex: 0x8C2A2A) }
 
     private static let nodes: [Node] = [
         Node(id: "purchase", label: "Purchase", iconName: "OntologyIcon-purchase", nx: 0.14, ny: 0.25, size: 22),
