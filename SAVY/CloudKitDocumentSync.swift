@@ -456,39 +456,74 @@ final class CloudKitDocumentSync: ObservableObject, CKSyncEngineDelegate {
             started = true
             _ = observeLocalChanges()
             let epoch = accountEpoch
-            NotificationCenter.default.publisher(for: .CKAccountChanged)
-                .sink { [weak self, epoch] _ in
-                    epoch.advance()
-                    Task { @MainActor [weak self] in
-                        guard let self else { return }
-                        self.discardEngine()
-                        do { try self.state?.accountChanged(to: nil); self.setStatus("accountUnavailable") }
-                        catch { self.reportFailure(error) }
-                        await self.syncNow()
-                    }
-                }.store(in: &subscriptions)
+            Self.observeAccountChanges(epoch: epoch) { [weak self] in
+                guard let self else { return }
+                self.discardEngine()
+                do { try self.state?.accountChanged(to: nil); self.setStatus("accountUnavailable") }
+                catch { self.reportFailure(error) }
+                await self.syncNow()
+            }.store(in: &subscriptions)
             for adapter in adapters {
                 // Store publishers can fire before @Published assigns the new snapshot.
                 // A main-actor task reads after that synchronous save returns. Journal
                 // this independently of both network debouncing and an in-flight fetch.
-                adapter.localChanges.sink { [weak self] in
-                    Task { @MainActor [weak self] in
+                for subscription in Self.observeLocalChanges(
+                    from: adapter.localChanges,
+                    onImmediate: { [weak self] in
                         guard let self else { return }
                         _ = self.observeLocalChanges()
                         self.writeDiagnostics()
+                    },
+                    onDebounced: { [weak self] in
+                        guard let self else { return }
+                        self.activeSyncTrigger = "localChange"
+                        await self.syncNow()
                     }
-                }.store(in: &subscriptions)
-                adapter.localChanges.debounce(for: .milliseconds(450), scheduler: RunLoop.main)
-                    .sink { [weak self] in
-                        Task { @MainActor [weak self] in
-                            guard let self else { return }
-                            self.activeSyncTrigger = "localChange"
-                            await self.syncNow()
-                        }
-                    }.store(in: &subscriptions)
+                ) {
+                    subscription.store(in: &subscriptions)
+                }
             }
             await syncNow()
         } catch { reportFailure(error) }
+    }
+
+    /// Built outside `@MainActor` so Combine `.sink` closures do not inherit MainActor
+    /// isolation checks when CloudKit posts `.CKAccountChanged` on its background queue.
+    nonisolated static func observeAccountChanges(
+        center: NotificationCenter = .default,
+        advanceEpoch: @escaping @Sendable () -> Void,
+        onAccountChange: @escaping @MainActor @Sendable () async -> Void
+    ) -> AnyCancellable {
+        center.publisher(for: .CKAccountChanged)
+            .sink { _ in
+                advanceEpoch()
+                Task { @MainActor in
+                    await onAccountChange()
+                }
+            }
+    }
+
+    private nonisolated static func observeAccountChanges(
+        epoch: SavyCloudKitAccountEpoch,
+        onAccountChange: @escaping @MainActor @Sendable () async -> Void
+    ) -> AnyCancellable {
+        observeAccountChanges(advanceEpoch: { epoch.advance() }, onAccountChange: onAccountChange)
+    }
+
+    private nonisolated static func observeLocalChanges(
+        from publisher: AnyPublisher<Void, Never>,
+        onImmediate: @escaping @MainActor @Sendable () -> Void,
+        onDebounced: @escaping @MainActor @Sendable () async -> Void
+    ) -> [AnyCancellable] {
+        let immediate = publisher.sink {
+            Task { @MainActor in onImmediate() }
+        }
+        let debounced = publisher
+            .debounce(for: .milliseconds(450), scheduler: RunLoop.main)
+            .sink {
+                Task { @MainActor in await onDebounced() }
+            }
+        return [immediate, debounced]
     }
 
     func syncNow() async {

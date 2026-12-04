@@ -443,6 +443,41 @@ final class SAVYCloudSyncTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: fileURL), bytes)
     }
 
+    @MainActor
+    func testAccountChangedNotificationOnBackgroundQueueDoesNotCrashAndAdvancesEpoch() async {
+        final class Counter: @unchecked Sendable {
+            private let lock = NSLock()
+            private var value = 0
+            func increment() { lock.withLock { value += 1 } }
+            func current() -> Int { lock.withLock { value } }
+        }
+        let center = NotificationCenter()
+        let counter = Counter()
+        let mainHandled = expectation(description: "MainActor handler runs after background CKAccountChanged")
+
+        let subscription = CloudKitDocumentSync.observeAccountChanges(
+            center: center,
+            advanceEpoch: {
+                XCTAssertFalse(Thread.isMainThread)
+                counter.increment()
+            },
+            onAccountChange: {
+                XCTAssertTrue(Thread.isMainThread)
+                mainHandled.fulfill()
+            }
+        )
+        defer { subscription.cancel() }
+
+        let background = DispatchQueue(label: "com.apple.cloudkit.CKProcessScopedStateManager.testQueue")
+        let posted = expectation(description: "Posted on background worker thread")
+        background.async {
+            center.post(name: .CKAccountChanged, object: nil)
+            posted.fulfill()
+        }
+        await fulfillment(of: [posted, mainHandled], timeout: 2.0)
+        XCTAssertEqual(counter.current(), 1)
+    }
+
     private func story(body: String, updatedAt: Double) -> Story {
         var story = Story()
         story.body = body
