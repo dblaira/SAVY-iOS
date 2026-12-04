@@ -787,6 +787,8 @@ struct SavyBandCard: View {
     var metadataWeight: Font.Weight? = nil
     /// A non-nil projection replaces the ordinary metadata on Home's carousel only.
     var carouselDetails: [SavyCarouselDetail]? = nil
+    var carouselPillStyle: SavyCarouselPillStyle = .cream
+    var showsPinIcon: Bool = false
     /// Lower Home destinations retain their plain preview and place counts in a tonal footer.
     var homeDetails: SavyHomeCardDetails? = nil
     var typeLabel: SavyCardTypeLabel? = nil
@@ -802,7 +804,7 @@ struct SavyBandCard: View {
                         Rectangle().fill(accent).frame(width: 36, height: 2)
                     }
                     Spacer(minLength: 6)
-                    SavyCarouselDetailPills(details: carouselDetails)
+                    SavyCarouselDetailPills(details: carouselDetails, style: carouselPillStyle)
                 }
             } else if let homeDetails, !isCompact {
                 VStack(alignment: .leading, spacing: 0) {
@@ -890,8 +892,23 @@ struct SavyBandCard: View {
                     .tracking(1.5)
                     .lineLimit(1)
                     .accessibilityIdentifier(typeLabel.accessibilityIdentifier ?? "cardTypeLabel")
+                if showsPinIcon {
+                    Spacer(minLength: 4)
+                    Image(systemName: "pin.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(fg.opacity(0.88))
+                        .accessibilityHidden(true)
+                }
             }
-            .foregroundStyle(fg.opacity(0.7))
+            .foregroundStyle(fg.opacity(0.78))
+        } else if showsPinIcon {
+            HStack {
+                Spacer(minLength: 0)
+                Image(systemName: "pin.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(fg.opacity(0.88))
+                    .accessibilityHidden(true)
+            }
         }
     }
 
@@ -926,6 +943,8 @@ struct SavyReminderBandCard: View {
     var metadataColor: Color? = nil
     var metadataWeight: Font.Weight? = nil
     var carouselDetails: [SavyCarouselDetail]? = nil
+    var carouselPillStyle: SavyCarouselPillStyle = .cream
+    var showsPinIcon: Bool = false
 
     var body: some View {
         SavyBandCard(
@@ -944,6 +963,8 @@ struct SavyReminderBandCard: View {
             metadataColor: metadataColor,
             metadataWeight: metadataWeight,
             carouselDetails: carouselDetails,
+            carouselPillStyle: carouselPillStyle,
+            showsPinIcon: showsPinIcon,
             typeLabel: SavyCardTypeLabel(systemImage: kindIcon, text: kindLabel),
             cardTitle: .reminder(reminder, title: title)
         )

@@ -57,8 +57,27 @@ struct SavyCarouselDetail: Identifiable, Equatable {
 }
 
 /// Intrinsic one-to-three-row footer; the card owns its bottom-left placement.
+struct SavyCarouselPillStyle {
+    let iconColor: Color
+    let textColor: Color
+    let background: Color
+
+    static let cream = SavyCarouselPillStyle(
+        iconColor: Brand.crimson,
+        textColor: Color(hex: 0x737373),
+        background: Color(hex: 0xE2D4B9)
+    )
+
+    static let darkRed = SavyCarouselPillStyle(
+        iconColor: .white,
+        textColor: Color(hex: 0xF0D9DC),
+        background: Color(hex: 0x98011F)
+    )
+}
+
 struct SavyCarouselDetailPills: View {
     let details: [SavyCarouselDetail]
+    var style: SavyCarouselPillStyle = .cream
 
     var body: some View {
         if !details.isEmpty {
@@ -82,16 +101,16 @@ struct SavyCarouselDetailPills: View {
                         Image(systemName: detail.systemImage)
                             .font(.system(size: 13, weight: .regular))
                             .symbolRenderingMode(.monochrome)
-                            .foregroundStyle(Brand.crimson)
+                            .foregroundStyle(style.iconColor)
                             .accessibilityHidden(true)
                         Text(detail.text)
                             .font(.system(size: 12, weight: .regular))
-                            .foregroundStyle(Color(hex: 0x737373))
+                            .foregroundStyle(style.textColor)
                             .lineLimit(1)
                     }
                     .padding(.horizontal, 8)
                     .frame(height: 24)
-                    .background(Color(hex: 0xE2D4B9), in: Capsule())
+                    .background(style.background, in: Capsule())
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(detail.accessibilityLabel)
                     .accessibilityIdentifier("carouselDetail-\(detail.kind.rawValue)")
