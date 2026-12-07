@@ -4,12 +4,14 @@ import SwiftUI
 /// and a full day timeline — 24 hour rows with reminders placed at their actual times, a crimson
 /// "now" line, and an all-day row. Backed by the real store.
 struct CalendarView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject var store: ReminderStore
     var onOpen: (Reminder) -> Void = { _ in }
 
     @State private var month: Date = Date()      // any date inside the displayed month
     @State private var selected: Date = Date()
 
+    private var isDark: Bool { colorScheme == .dark }
     private let cal = Calendar.current
     private let hourHeight: CGFloat = 56
     private let gutter: CGFloat = 60
@@ -50,28 +52,38 @@ struct CalendarView: View {
     // MARK: Hero
 
     private func hero(_ proxy: ScrollViewProxy) -> some View {
-        HStack(alignment: .center, spacing: 10) {
+        VStack(alignment: .leading, spacing: 20) {
             Text("Calendar")
-                .font(SavyTypography.displaySerif(40, weight: .bold))
+                .font(SavyTypography.displaySerif(44, weight: .bold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Spacer(minLength: 0)
-            Button { goToToday(proxy) } label: {
-                Text("Today")
-                    .font(.system(size: 13, weight: .heavy))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(Color.white.opacity(0.14))
-                    .clipShape(Capsule())
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.trailing, 108)
+
+            HStack(alignment: .center, spacing: 10) {
+                Text(month.formatted(.dateTime.month(.wide).year()))
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.84))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                Spacer(minLength: 8)
+                Button { goToToday(proxy) } label: {
+                    Text("Today")
+                        .font(.system(size: 13, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(Color.white.opacity(0.14))
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                chevron("chevron.left") { shiftMonth(-1) }
+                chevron("chevron.right") { shiftMonth(1) }
             }
-            .buttonStyle(.plain)
-            chevron("chevron.left") { shiftMonth(-1) }
-            chevron("chevron.right") { shiftMonth(1) }
         }
-        .padding(.trailing, RootHomeLayout.accountMenuButtonSize + 12)
-        .padding(.top, 60)
-        .padding(.bottom, 18)
+        .padding(.top, 68)
+        .padding(.bottom, 14)
         .padding(.horizontal, 16)
         .background(SavyTheme.pageBackground)
     }
@@ -79,9 +91,9 @@ struct CalendarView: View {
     private func chevron(_ icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 15, weight: .bold))
+                .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(.white)
-                .frame(width: 38, height: 38)
+                .frame(width: 34, height: 34)
                 .background(Color.white.opacity(0.12))
                 .clipShape(Circle())
         }
@@ -97,7 +109,7 @@ struct CalendarView: View {
                 ForEach(0..<7, id: \.self) { i in
                     Text(["S", "M", "T", "W", "T", "F", "S"][i])
                         .font(.system(size: 13, weight: .heavy))
-                        .foregroundStyle(.black.opacity(0.35))
+                        .foregroundStyle(isDark ? Color(hex: 0xB4AFA4) : .black.opacity(0.35))
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -109,10 +121,13 @@ struct CalendarView: View {
             }
         }
         .padding(12)
-        .background(Color.white)
+        .background(isDark ? Color(hex: 0x132740) : Color.white)
         .clipShape(RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.black.opacity(0.08)))
-        .shadow(color: .black.opacity(0.05), radius: 10, y: 4)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(isDark ? Color(hex: 0x2C4363) : Color.black.opacity(0.08), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(isDark ? 0.24 : 0.05), radius: 10, y: 4)
     }
 
     private func dayCell(_ day: Date) -> some View {
@@ -151,7 +166,7 @@ struct CalendarView: View {
             HStack(spacing: 2) {
                 ForEach(0..<min(weight, 4), id: \.self) { _ in
                     Capsule()
-                        .fill(Brand.crimson)
+                        .fill(SavyTheme.accent)
                         .frame(width: 7, height: 3)
                 }
             }
@@ -163,32 +178,32 @@ struct CalendarView: View {
         } else {
             Text("\(events.count)")
                 .font(.system(size: 9, weight: .heavy))
-                .foregroundStyle(importance >= 3 ? Brand.crimson : .black.opacity(0.55))
+                .foregroundStyle(importance >= 3 ? SavyTheme.accent : (isDark ? Color(hex: 0xB4AFA4) : .black.opacity(0.55)))
                 .frame(height: 9)
         }
     }
 
     @ViewBuilder private func dayBackground(isToday: Bool, isSelected: Bool, weight: Int) -> some View {
         if isToday {
-            Circle().fill(Brand.crimson)
+            Circle().fill(SavyTheme.accent)
         } else if weight >= 4 {
-            Circle().fill(Brand.crimson.opacity(0.28))
+            Circle().fill(SavyTheme.accent.opacity(0.28))
         } else if weight == 3 {
-            Circle().fill(Brand.crimson.opacity(0.18))
+            Circle().fill(SavyTheme.accent.opacity(0.18))
         } else if weight == 2 {
-            Circle().fill(Brand.tan)
+            Circle().fill(isDark ? Color(hex: 0xC2A887) : Brand.tan)
         } else if weight == 1 {
-            Circle().fill(Color.black.opacity(0.06))
+            Circle().fill(isDark ? Color(hex: 0x233C5E) : Color.black.opacity(0.06))
         } else if isSelected {
-            Circle().fill(Brand.crimson.opacity(0.10))
+            Circle().fill(SavyTheme.accent.opacity(isDark ? 0.16 : 0.10))
         }
     }
 
     @ViewBuilder private func dayBorder(isToday: Bool, isSelected: Bool, weight: Int) -> some View {
         if isSelected && !isToday {
-            Circle().stroke(Brand.crimson, lineWidth: weight >= 3 ? 2 : 1.5)
+            Circle().stroke(SavyTheme.accent, lineWidth: weight >= 3 ? 2 : 1.5)
         } else if weight >= 2 && !isToday {
-            Circle().stroke(Brand.crimson.opacity(weight >= 3 ? 0.55 : 0.25), lineWidth: weight >= 4 ? 1.5 : 1)
+            Circle().stroke(SavyTheme.accent.opacity(weight >= 3 ? 0.55 : 0.25), lineWidth: weight >= 4 ? 1.5 : 1)
         }
     }
 
@@ -197,9 +212,11 @@ struct CalendarView: View {
     private var dayHeader: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(cal.isDateInToday(selected) ? "Today" : selected.formatted(.dateTime.weekday(.wide)))
-                .font(.system(size: 22, weight: .heavy)).foregroundStyle(SavyTheme.deepNavy)
+                .font(.system(size: 22, weight: .heavy))
+                .foregroundStyle(isDark ? Color(hex: 0xEEEAE2) : SavyTheme.deepNavy)
             Text(selected.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
-                .font(.system(size: 16, weight: .heavy)).foregroundStyle(SavyTheme.deepNavy.opacity(0.72))
+                .font(.system(size: 16, weight: .heavy))
+                .foregroundStyle(isDark ? Color(hex: 0xB4AFA4) : SavyTheme.deepNavy.opacity(0.72))
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -212,7 +229,7 @@ struct CalendarView: View {
             HStack(alignment: .top, spacing: 8) {
                 Text("all-day")
                     .font(.system(size: 13, weight: .heavy))
-                    .foregroundStyle(SavyTheme.deepNavy.opacity(0.72))
+                    .foregroundStyle(isDark ? Color(hex: 0xB4AFA4) : SavyTheme.deepNavy.opacity(0.72))
                     .frame(width: 52, alignment: .trailing)
                 VStack(spacing: 6) {
                     ForEach(items) { reminder in
@@ -233,11 +250,13 @@ struct CalendarView: View {
                     HStack(alignment: .top, spacing: 8) {
                         Text(Self.hourFmt.string(from: dateAtHour(h)))
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(SavyTheme.deepNavy.opacity(0.7))
+                            .foregroundStyle(isDark ? Color(hex: 0xB4AFA4) : SavyTheme.deepNavy.opacity(0.7))
                             .frame(width: 52, alignment: .trailing)
                             .offset(y: -6)
                         VStack(spacing: 0) {
-                            Rectangle().fill(SavyTheme.deepNavy.opacity(0.2)).frame(height: 1)
+                            Rectangle()
+                                .fill(isDark ? Color(hex: 0x243A57) : SavyTheme.deepNavy.opacity(0.2))
+                                .frame(height: 1)
                             Spacer(minLength: 0)
                         }
                     }
@@ -261,8 +280,8 @@ struct CalendarView: View {
         let now = Date()
         let y = (CGFloat(cal.component(.hour, from: now)) + CGFloat(cal.component(.minute, from: now)) / 60) * hourHeight
         return HStack(spacing: 0) {
-            Circle().fill(Brand.crimson).frame(width: 8, height: 8)
-            Rectangle().fill(Brand.crimson).frame(height: 2)
+            Circle().fill(SavyTheme.accent).frame(width: 8, height: 8)
+            Rectangle().fill(SavyTheme.accent).frame(height: 2)
         }
         .padding(.leading, gutter - 4)
         .offset(y: y - 1)
@@ -274,18 +293,22 @@ struct CalendarView: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 8) {
                     SavyCardTitleText(card: .reminder(r))
-                        .font(.system(size: 15, weight: .bold)).foregroundStyle(.black)
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(SavyTheme.ink)
                         .strikethrough(r.status == .completed).lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if !r.pinned, !isAllDay, let time = r.dueTime {
                         Text(Self.timeFmt.string(from: time))
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(.black.opacity(0.5))
+                            .foregroundStyle(SavyTheme.secondaryText)
                             .fixedSize()
                     }
                 }
                 if r.pinned, let sub = isAllDay ? subtitle(r) : (r.dueTime.map { Self.timeFmt.string(from: $0) }) {
-                    Text(sub).font(.system(size: 13, weight: .medium)).foregroundStyle(.black.opacity(0.5)).lineLimit(1)
+                    Text(sub)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(SavyTheme.secondaryText)
+                        .lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
@@ -294,12 +317,22 @@ struct CalendarView: View {
         .modifier(SavyCalendarCardHeight(height: r.pinned ? 48 : 34))
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            (hot ? Brand.crimson : Color.black)
-                .opacity(hot ? 0.12 : 0.06)
-                .background(Color.white)
+            if isDark {
+                hot ? Color(hex: 0x2B1829) : Color(hex: 0x132740)
+            } else {
+                (hot ? Brand.crimson : Color.black)
+                    .opacity(hot ? 0.12 : 0.06)
+                    .background(Color.white)
+            }
         }
         .clipShape(RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke((hot ? Brand.crimson : Color.black).opacity(0.15)))
+        .overlay(
+            RoundedRectangle(cornerRadius: 8).stroke(
+                isDark
+                    ? (hot ? SavyTheme.accent.opacity(0.45) : Color(hex: 0x2C4363))
+                    : (hot ? Brand.crimson : Color.black).opacity(0.15)
+            )
+        )
     }
 
     private func calendarEventRow(_ reminder: Reminder, isAllDay: Bool) -> some View {
@@ -356,7 +389,9 @@ struct CalendarView: View {
     }
 
     private func dotColor(_ events: [Reminder]) -> Color {
-        events.contains { $0.urgent || $0.flag || $0.priority == .high } ? Brand.crimson : .black
+        events.contains { $0.urgent || $0.flag || $0.priority == .high }
+            ? SavyTheme.accent
+            : (isDark ? Color(hex: 0xEEEAE2) : .black)
     }
 
     private func dayImportance(_ events: [Reminder]) -> Int {
@@ -410,8 +445,10 @@ struct CalendarView: View {
 
     private func dayTextColor(inMonth: Bool, isToday: Bool, weight: Int) -> Color {
         if isToday { return .white }
-        if !inMonth { return .black.opacity(0.28) }
-        return weight >= 3 ? Brand.crimson : .black
+        if !inMonth { return isDark ? Color(hex: 0x62738C) : .black.opacity(0.28) }
+        if weight >= 3 { return SavyTheme.accent }
+        if weight == 2 { return isDark ? SavyTheme.deepNavy : .black }
+        return isDark ? Color(hex: 0xEEEAE2) : .black
     }
 
     private func dayAccessibilityLabel(day: Date, events: [Reminder], importance: Int) -> String {

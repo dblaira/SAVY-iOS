@@ -611,7 +611,7 @@ struct CowboyNaturalVoicePanel: View {
                 } label: {
                     Label(voice.buttonTitle, systemImage: voice.buttonSymbol)
                         .font(SavyTheme.readingTitle(17))
-                        .foregroundStyle(Brand.card)
+                        .foregroundStyle(Brand.cream)
                         .frame(maxWidth: .infinity, minHeight: 54)
                         .background(SavyTheme.deepNavy, in: RoundedRectangle(cornerRadius: 12))
                 }
@@ -625,7 +625,7 @@ struct CowboyNaturalVoicePanel: View {
                     } label: {
                         Image(systemName: "stop.fill")
                             .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(Brand.card)
+                            .foregroundStyle(Brand.cream)
                             .frame(width: 54, height: 54)
                             .background(Brand.darkRed, in: RoundedRectangle(cornerRadius: 12))
                     }
@@ -998,7 +998,7 @@ struct PersonalAuthorityReviewView: View {
                         .font(.system(size: 18, weight: .heavy))
                         .foregroundStyle(SavyTheme.deepNavy)
                         .frame(width: 48, height: 48)
-                        .background(Brand.card, in: Circle())
+                        .background(Brand.cream, in: Circle())
                 }
                 .accessibilityLabel("Close Cowboy AI confirmation list")
             }
@@ -1015,14 +1015,14 @@ struct PersonalAuthorityReviewView: View {
                     .scaledToFit()
                     .frame(width: 66, height: 66)
                     .padding(5)
-                    .background(Brand.card, in: Circle())
+                    .background(Brand.cream, in: Circle())
                     .overlay(Circle().stroke(SavyTheme.deepNavy, lineWidth: 5))
                     .padding(12)
             }
 
             Text("“If I’ve said it, then it is approved.”")
                 .font(SavyTypography.displaySerif(27, weight: .bold))
-                .foregroundStyle(Brand.card)
+                .foregroundStyle(Brand.cream)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 20)
@@ -1126,7 +1126,7 @@ struct PersonalAuthorityReviewView: View {
         if let error = store.loadError {
             Text(error)
                 .font(SavyTheme.readingTitle(20))
-                .foregroundStyle(Brand.card)
+                .foregroundStyle(Brand.cream)
                 .padding(28)
         } else {
             VStack(alignment: .leading, spacing: 16) {
@@ -1138,7 +1138,7 @@ struct PersonalAuthorityReviewView: View {
 
                     Text("Your \(readyCount) direct messages are already approved. Only \(sourceCheckCount) statements containing outside material remain to confirm.")
                         .font(SavyTheme.readingBody(15))
-                        .foregroundStyle(Brand.card.opacity(0.82))
+                        .foregroundStyle(Brand.cream.opacity(0.82))
                 }
 
                 HStack(spacing: 12) {
@@ -1164,7 +1164,7 @@ struct PersonalAuthorityReviewView: View {
                     .foregroundStyle(SavyTheme.deepNavy)
                     .padding(.horizontal, 16)
                     .frame(minHeight: 52)
-                    .background(Brand.card, in: RoundedRectangle(cornerRadius: 12))
+                    .background(Brand.cream, in: RoundedRectangle(cornerRadius: 12))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
 
@@ -1184,7 +1184,7 @@ struct PersonalAuthorityReviewView: View {
                     Spacer()
                     Text("Decide here or tap words to read")
                         .font(SavyTheme.readingBody(12))
-                        .foregroundStyle(Brand.card.opacity(0.68))
+                        .foregroundStyle(Brand.cream.opacity(0.68))
                 }
 
                 LazyVStack(spacing: 12) {
@@ -1207,7 +1207,7 @@ struct PersonalAuthorityReviewView: View {
             Text(option.title)
                 .font(SavyTheme.readingLabel(12))
                 .tracking(1.1)
-                .foregroundStyle(filter == option ? SavyTheme.deepNavy : Brand.card)
+                .foregroundStyle(filter == option ? SavyTheme.deepNavy : Brand.cream)
                 .padding(.horizontal, 15)
                 .frame(minHeight: 42)
                 .background(filter == option ? Brand.tan : SavyTheme.deepNavy.opacity(0.18))
@@ -1279,7 +1279,7 @@ struct PersonalAuthorityReviewView: View {
         }
         .padding(17)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Brand.card, in: RoundedRectangle(cornerRadius: 14))
+        .background(Brand.cream, in: RoundedRectangle(cornerRadius: 14))
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .accessibilityIdentifier("personalAuthorityCandidateRow\(candidate.index)")
     }
@@ -1330,7 +1330,7 @@ private struct PersonalAuthorityDecisionControls: View {
                 Text(decisionTitle)
                     .font(SavyTheme.readingLabel(12))
                     .tracking(1.2)
-                    .foregroundStyle(decision == nil ? Brand.tan : Brand.card)
+                    .foregroundStyle(decision == nil ? Brand.tan : Brand.cream)
             }
 
             HStack(spacing: 9) {
@@ -1394,7 +1394,7 @@ private struct PersonalAuthorityDecisionControls: View {
             .background(background, in: RoundedRectangle(cornerRadius: compact ? 10 : 14))
             .overlay {
                 RoundedRectangle(cornerRadius: compact ? 10 : 14)
-                    .stroke(newDecision == decision ? Brand.card : SavyTheme.deepNavy.opacity(0.16), lineWidth: newDecision == decision ? 4 : 1)
+                    .stroke(newDecision == decision ? Brand.cream : SavyTheme.deepNavy.opacity(0.16), lineWidth: newDecision == decision ? 4 : 1)
             }
         }
         .buttonStyle(.plain)
@@ -1432,7 +1432,7 @@ private struct PersonalAuthorityConferenceDetail: View {
                                 .font(.system(size: 17, weight: .heavy))
                                 .foregroundStyle(SavyTheme.deepNavy)
                                 .frame(width: 44, height: 44)
-                                .background(Brand.card, in: Circle())
+                                .background(Brand.cream, in: Circle())
                         }
                         .accessibilityLabel("Close statement")
                     }
@@ -1448,10 +1448,10 @@ private struct PersonalAuthorityConferenceDetail: View {
                                 .foregroundStyle(Brand.tan)
                             Text(candidate.conferenceStatus.title)
                                 .font(SavyTheme.readingLabel(13))
-                                .foregroundStyle(Brand.card)
+                                .foregroundStyle(Brand.cream)
                             Text(candidate.conferenceStatus.explanation)
                                 .font(SavyTheme.readingBody(13))
-                                .foregroundStyle(Brand.card.opacity(0.74))
+                                .foregroundStyle(Brand.cream.opacity(0.74))
                         }
                     }
 
@@ -1473,13 +1473,13 @@ private struct PersonalAuthorityConferenceDetail: View {
                     }
                     .padding(22)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Brand.card, in: RoundedRectangle(cornerRadius: 18))
+                    .background(Brand.cream, in: RoundedRectangle(cornerRadius: 18))
 
                     PersonalAuthorityDecisionControls(store: store, candidate: candidate, compact: false)
 
                     Text("Your decision is saved in SAVY for the next graph promotion. Check Source never approves or disapproves anything by itself.")
                         .font(SavyTheme.readingBody(13))
-                        .foregroundStyle(Brand.card.opacity(0.78))
+                        .foregroundStyle(Brand.cream.opacity(0.78))
                         .padding(.bottom, 30)
                 }
                 .padding(20)

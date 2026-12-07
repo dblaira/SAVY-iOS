@@ -30,22 +30,30 @@ private enum SavedConnectionCard: Identifiable {
 }
 
 struct ConnectionView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var store: ConnectionStore
-    @StateObject private var cardOrder = PostCardOrderStore(key: PostCardOrderStore.connectionsDefaultsKey)
+    @ObservedObject private var cardOrder: PostCardOrderStore
     @State private var armedConnectionID: String?
     @State private var editingEntry: ConnectionEntry?
     @State private var isComposing = false
     @State private var selectedSource: LeverageItem?
     @State private var showsSourceDetail = false
     @State private var showsStoreError = false
+    @State private var pinScrollToken = 0
 
     let section: LeverageSection
     var onSignOut: (() -> Void)?
 
-    init(section: LeverageSection, store: ConnectionStore, onSignOut: (() -> Void)? = nil) {
+    init(
+        section: LeverageSection,
+        store: ConnectionStore,
+        cardOrder: PostCardOrderStore = PostCardOrderStore(key: PostCardOrderStore.connectionsDefaultsKey),
+        onSignOut: (() -> Void)? = nil
+    ) {
         self.section = section
         self.store = store
+        self.cardOrder = cardOrder
         self.onSignOut = onSignOut
     }
 
@@ -67,19 +75,27 @@ struct ConnectionView: View {
 
     var body: some View {
         GeometryReader { viewport in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    connectionHeader
-                    connectionList
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        connectionHeader
+                            .id("connectionListTop")
+                        connectionList
+                    }
+                    .padding(.horizontal, ConnectionLayout.horizontalPadding)
+                    .padding(.bottom, 48)
+                    .savyHeaderPageContent(minHeight: viewport.size.height)
                 }
-                .padding(.horizontal, ConnectionLayout.horizontalPadding)
-                .padding(.bottom, 48)
-                .savyHeaderPageContent(minHeight: viewport.size.height)
-            }
-            .savyHeaderOverscrollCapture("connection")
-            .onScrollPhaseChange { _, phase in
-                if phase == .interacting {
-                    withAnimation(.snappy) { armedConnectionID = nil }
+                .savyHeaderOverscrollCapture("connection")
+                .onScrollPhaseChange { _, phase in
+                    if phase == .interacting {
+                        withAnimation(.snappy) { armedConnectionID = nil }
+                    }
+                }
+                .onChange(of: pinScrollToken) { _, _ in
+                    withAnimation(.snappy) {
+                        proxy.scrollTo("connectionListTop", anchor: .top)
+                    }
                 }
             }
         }
@@ -90,14 +106,17 @@ struct ConnectionView: View {
         .toolbarBackground(SavyTheme.pageBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
-        .tint(SavyTheme.crimson)
+        .tint(SavyTheme.accent)
         .navigationBarBackButtonHidden(true)
         .toolbar {
             if #available(iOS 26.0, *) {
                 ToolbarItem(placement: .topBarLeading) { backButton }
                     .sharedBackgroundVisibility(.hidden)
+                ToolbarItem(placement: .topBarTrailing) { SavyAppearanceToggleButton(style: .toolbar) }
+                    .sharedBackgroundVisibility(.hidden)
             } else {
                 ToolbarItem(placement: .topBarLeading) { backButton }
+                ToolbarItem(placement: .topBarTrailing) { SavyAppearanceToggleButton(style: .toolbar) }
             }
         }
         .savyMacNavigationBar()
@@ -114,6 +133,8 @@ struct ConnectionView: View {
                 onSaveAttempt: { store.save($0) },
                 onSave: { _ in }
             )
+            .preferredColorScheme(colorScheme)
+            .environment(\.colorScheme, colorScheme)
         }
         .sheet(isPresented: $isComposing) {
             ReminderFormView(
@@ -123,6 +144,8 @@ struct ConnectionView: View {
                 onSaveAttempt: { store.save($0) },
                 onSave: { _ in }
             )
+            .preferredColorScheme(colorScheme)
+            .environment(\.colorScheme, colorScheme)
         }
         .alert("Couldn't save connection", isPresented: $showsStoreError) {
             Button("OK", role: .cancel) { }
@@ -159,7 +182,7 @@ struct ConnectionView: View {
         Button { dismiss() } label: {
             Image(systemName: "chevron.left")
                 .font(.system(size: 15, weight: .regular))
-                .foregroundStyle(SavyTheme.crimson)
+                .foregroundStyle(SavyTheme.accent)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -176,7 +199,7 @@ struct ConnectionView: View {
                 Spacer()
                 Text("\(cards.count)")
                     .font(.system(size: 14, weight: .heavy))
-                    .foregroundStyle(SavyTheme.deepNavy)
+                    .foregroundStyle(SavyTheme.canvasHeading)
                     .accessibilityIdentifier("connectionSavedCount")
                 Button {
                     SavyHapticFeedback.primaryImpact()
@@ -185,7 +208,7 @@ struct ConnectionView: View {
                     Image(systemName: "plus.circle.fill")
                         .font(.system(size: 26, weight: .bold))
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, SavyTheme.crimson)
+                        .foregroundStyle(.white, SavyTheme.accent)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -197,7 +220,7 @@ struct ConnectionView: View {
             if cards.isEmpty {
                 Text("Tap + to add a connection.")
                     .font(.system(size: 15))
-                    .foregroundStyle(SavyTheme.deepNavy)
+                    .foregroundStyle(SavyTheme.canvasHeading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(22)
             } else {
@@ -216,7 +239,11 @@ struct ConnectionView: View {
     }
 
     private func connectionRow(_ card: SavedConnectionCard, palette: NewsChannelPostPalette) -> some View {
-        SavyUpNextCardRow(
+        let heading: String = switch card {
+        case .entry(let entry): entry.preview.title
+        case .source(let item): item.title
+        }
+        return SavyUpNextCardRow(
             reminderId: card.id,
             armedId: $armedConnectionID,
             actions: actions(for: card),
@@ -224,7 +251,16 @@ struct ConnectionView: View {
             onMoveUp: { move(card, direction: -1) },
             onMoveDown: { move(card, direction: 1) },
             gestureAccessibilityIdentifier: rowIdentifier(card),
-            cardTitle: card.cardTitle
+            cardTitle: card.cardTitle,
+            pinControl: SavyPinConfig(
+                pinned: isPinned(card),
+                cardBackground: palette.bg,
+                unpinnedOutline: palette.fg.opacity(0.72),
+                pinnedOutline: palette.fg,
+                heading: heading,
+                accessibilityID: "connectionPin-\(card.id)",
+                action: { togglePin(card) }
+            )
         ) {
             connectionCard(card, palette: palette)
         }
@@ -295,13 +331,19 @@ struct ConnectionView: View {
     }
 
     private func togglePin(_ card: SavedConnectionCard) {
+        let willPin = !isPinned(card)
         let saved: Bool
         switch card {
         case .entry(let entry): saved = store.togglePin(entry)
-        case .source(let item): saved = store.setSourcePinned(id: item.id, isPinned: !isPinned(card))
+        case .source(let item): saved = store.setSourcePinned(id: item.id, isPinned: willPin)
         }
         if saved {
-            cardOrder.moveToFrontOfPinGroup(card.id, defaultOrder: defaultCards.map(\.id), pinnedIDs: pinnedIDs)
+            withAnimation(.snappy) {
+                cardOrder.moveToFrontOfPinGroup(card.id, defaultOrder: defaultCards.map(\.id), pinnedIDs: pinnedIDs)
+            }
+            if willPin {
+                pinScrollToken += 1
+            }
         } else {
             showsStoreError = true
         }

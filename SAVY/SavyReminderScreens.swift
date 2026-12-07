@@ -12,6 +12,7 @@ extension ReminderStore {
 
 /// Hosts `CalendarView` in the bottom-nav Calendar tab.
 struct SavyCalendarTabScreen: View {
+    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var store: ReminderStore
     @State private var editing: Reminder?
 
@@ -21,6 +22,8 @@ struct SavyCalendarTabScreen: View {
         }
         .sheet(item: $editing) { reminder in
             ReminderFormView(existing: reminder, existingTags: store.recentTags, onSaveAttempt: { store.save($0) }) { _ in }
+                .preferredColorScheme(colorScheme)
+                .environment(\.colorScheme, colorScheme)
         }
     }
 }
@@ -29,6 +32,7 @@ struct SavyCalendarTabScreen: View {
 struct SavyReminderKindTabScreen: View {
     let kind: ReminderKind
 
+    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var store: ReminderStore
     @State private var editing: Reminder?
     @State private var armedReorderId: String?
@@ -73,6 +77,8 @@ struct SavyReminderKindTabScreen: View {
         .accessibilityIdentifier(kind == .action ? "actionsHome" : "remindersHome")
         .sheet(item: $editing) { reminder in
             ReminderFormView(existing: reminder, existingTags: store.recentTags, onSaveAttempt: { store.save($0) }) { _ in }
+                .preferredColorScheme(colorScheme)
+                .environment(\.colorScheme, colorScheme)
         }
     }
 
@@ -96,19 +102,34 @@ struct SavyReminderKindTabScreen: View {
                                 viewportHeight: viewportHeight
                             )
                         } else {
-                            Image("RemindersBeachLandscape")
-                                .resizable()
-                                .scaledToFill()
-                                // Bias this 4:3 photo toward the cliff without losing the ocean.
-                                .offset(x: -max(0, viewportHeight * 4 / 3 - landscape.size.width) * 0.15)
-                                .frame(
-                                    width: landscape.size.width,
-                                    height: viewportHeight
-                                )
-                                .clipped()
-                                // Preserve the cliff in a portrait crop, independent of card count.
-                                // Like Home, keep the scene behind cards once the hero scrolls away.
-                                .offset(y: max(0, -landscape.frame(in: .named("remindersLandscapeScroll")).minY))
+                            ZStack {
+                                Image("RemindersBeachLandscape")
+                                    .resizable()
+                                    .scaledToFill()
+                                    .saturation(colorScheme == .dark ? 0.72 : 1.0)
+                                    // Bias this 4:3 photo toward the cliff without losing the ocean.
+                                    .offset(x: -max(0, viewportHeight * 4 / 3 - landscape.size.width) * 0.15)
+                                    .frame(
+                                        width: landscape.size.width,
+                                        height: viewportHeight
+                                    )
+                                    .clipped()
+                                if colorScheme == .dark {
+                                    LinearGradient(
+                                        stops: [
+                                            .init(color: SavyTheme.deepNavy.opacity(0.68), location: 0),
+                                            .init(color: SavyTheme.deepNavy.opacity(0.52), location: 0.48),
+                                            .init(color: SavyTheme.deepNavy.opacity(0.78), location: 1),
+                                        ],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                    .frame(width: landscape.size.width, height: viewportHeight)
+                                }
+                            }
+                            // Preserve the cliff in a portrait crop, independent of card count.
+                            // Like Home, keep the scene behind cards once the hero scrolls away.
+                            .offset(y: max(0, -landscape.frame(in: .named("remindersLandscapeScroll")).minY))
                         }
                     }
                     .clipped()
@@ -129,7 +150,8 @@ struct SavyReminderKindTabScreen: View {
     }
 
     private func actionsLandscape(width: CGFloat, contentTop: CGFloat, viewportHeight: CGFloat) -> some View {
-        let sky = Color(red: 0.52, green: 0.70, blue: 0.83)
+        let isDark = colorScheme == .dark
+        let sky = isDark ? SavyTheme.deepNavy : Color(red: 0.52, green: 0.70, blue: 0.83)
         let visibleHeight = max(0, viewportHeight - max(0, contentTop))
 
         return ZStack(alignment: .bottom) {
@@ -137,10 +159,25 @@ struct SavyReminderKindTabScreen: View {
             Image("ActionsCarLandscape")
                 .resizable()
                 .scaledToFit()
+                .saturation(isDark ? 0.80 : 1.0)
                 .frame(width: width, height: width * 480 / 959)
+                .overlay {
+                    if isDark {
+                        SavyTheme.deepNavy.opacity(0.48)
+                    }
+                }
                 .overlay(alignment: .top) {
-                    LinearGradient(colors: [sky, sky.opacity(0)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 44)
+                    if isDark {
+                        LinearGradient(
+                            colors: [SavyTheme.deepNavy, SavyTheme.deepNavy.opacity(0.30)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: 64)
+                    } else {
+                        LinearGradient(colors: [sky, sky.opacity(0)], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 44)
+                    }
                 }
                 // Keep the complete photograph above the existing navy navigation band.
                 .padding(.bottom, RootHomeLayout.bottomNavNavyRiserHeight + 8)
@@ -154,6 +191,9 @@ struct SavyReminderKindTabScreen: View {
         Text(title)
             .font(SavyTypography.displaySerif(48, weight: .bold))
             .foregroundStyle(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .padding(.trailing, 108)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 60)
             .padding(.bottom, 18)
@@ -167,7 +207,11 @@ struct SavyReminderKindTabScreen: View {
                 Spacer()
                 Text("\(activeItems.count)")
                     .font(.system(size: 14, weight: .heavy))
-                    .foregroundStyle(SavyTheme.deepNavy.opacity(kind == .reminder ? 1 : 0.65))
+                    .foregroundStyle(
+                        colorScheme == .dark
+                            ? Color(hex: 0xEEEAE2).opacity(kind == .reminder ? 1 : 0.85)
+                            : SavyTheme.deepNavy.opacity(kind == .reminder ? 1 : 0.65)
+                    )
             }
 
             if activeItems.isEmpty {
@@ -175,6 +219,7 @@ struct SavyReminderKindTabScreen: View {
             } else {
                 SavyCardFlow(spacing: 10) {
                     ForEach(Array(activeItems.enumerated()), id: \.element.id) { index, reminder in
+                        let palette = cardColors(for: index)
                         SavyUpNextCardRow(
                             reminderId: reminder.id.uuidString,
                             armedId: $armedReorderId,
@@ -183,13 +228,23 @@ struct SavyReminderKindTabScreen: View {
                             onMoveUp: { store.moveUpNext(reminder, direction: .up) },
                             onMoveDown: { store.moveUpNext(reminder, direction: .down) },
                             gestureAccessibilityIdentifier: "reminderReorderGesture-\(reminder.id.uuidString)",
-                            cardTitle: .reminder(reminder)
+                            cardTitle: .reminder(reminder),
+                            pinControl: SavyPinConfig(
+                                pinned: reminder.pinned,
+                                cardBackground: palette.bg,
+                                unpinnedOutline: palette.fg.opacity(0.72),
+                                pinnedOutline: palette.fg,
+                                heading: reminder.title.isEmpty ? "Untitled" : reminder.title,
+                                accessibilityID: "reminderPin-\(reminder.id.uuidString)",
+                                action: { withAnimation(.snappy) { store.togglePin(reminder) } }
+                            )
                         ) {
                             SavyReminderBandCard(
                                 reminder: reminder,
-                                bg: cardColors(for: index).bg,
-                                fg: cardColors(for: index).fg,
-                                accent: cardColors(for: index).accent,
+                                bg: palette.bg,
+                                fg: palette.fg,
+                                accent: palette.accent,
+                                border: palette.border,
                                 detail: reminder.pinned ? .full : .minimal
                             )
                             .accessibilityElement(children: .contain)
@@ -219,13 +274,13 @@ struct SavyReminderKindTabScreen: View {
                             .font(.system(size: 13, weight: .heavy))
                             .textCase(.uppercase)
                             .tracking(1.5)
-                            .foregroundStyle(SavyTheme.deepNavy)
+                            .foregroundStyle(colorScheme == .dark ? Color(hex: 0xEEEAE2) : SavyTheme.deepNavy)
                         Text("\(completedItems.count)")
                             .font(.system(size: 12, weight: .heavy))
-                            .foregroundStyle(SavyTheme.crimson)
+                            .foregroundStyle(SavyTheme.accent)
                         Image(systemName: isCompletedExpanded ? "chevron.down" : "chevron.right")
                             .font(.system(size: 11, weight: .heavy))
-                            .foregroundStyle(SavyTheme.crimson)
+                            .foregroundStyle(SavyTheme.accent)
                         Spacer(minLength: 0)
                     }
                     .contentShape(Rectangle())
@@ -283,7 +338,7 @@ struct SavyReminderKindTabScreen: View {
         ]
     }
 
-    private func cardColors(for index: Int) -> (bg: Color, fg: Color, accent: Color) {
+    private func cardColors(for index: Int) -> (bg: Color, fg: Color, accent: Color, border: Color) {
         SavyReminderCardAppearance.colors(for: index)
     }
 
@@ -301,6 +356,7 @@ struct SavyReminderKindTabScreen: View {
 
 /// Hosts `CalendarView` and presents the entry form when a day's event is tapped.
 struct SavyCalendarScreen: View {
+    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var store: ReminderStore
     @State private var editing: Reminder?
 
@@ -311,6 +367,8 @@ struct SavyCalendarScreen: View {
         .presentationDragIndicator(.visible)
         .sheet(item: $editing) { reminder in
             ReminderFormView(existing: reminder, existingTags: store.recentTags, onSaveAttempt: { store.save($0) }) { _ in }
+                .preferredColorScheme(colorScheme)
+                .environment(\.colorScheme, colorScheme)
         }
     }
 }
@@ -376,6 +434,7 @@ struct SavyUpNextCardRow<Content: View>: View {
     var gestureAccessibilityIdentifier: String? = nil
     var allowsReordering: Bool = true
     var cardTitle: SavyCardTitle? = nil
+    var pinControl: SavyPinConfig? = nil
     @ViewBuilder var content: Content
 
     @State private var swipeOffset: CGFloat = 0
@@ -409,6 +468,18 @@ struct SavyUpNextCardRow<Content: View>: View {
                     reorderControls
                         .padding(8)
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
+                } else if let pinControl, !titleSession.isEditing {
+                    SavyPinButton(
+                        pinned: pinControl.pinned,
+                        cardBackground: pinControl.cardBackground,
+                        unpinnedOutline: pinControl.unpinnedOutline,
+                        pinnedOutline: pinControl.pinnedOutline,
+                        heading: pinControl.heading,
+                        accessibilityID: pinControl.accessibilityID,
+                        action: pinControl.action
+                    )
+                    .padding(.top, 6)
+                    .padding(.trailing, 6)
                 }
             }
             .overlay {
@@ -744,14 +815,31 @@ enum SavyCardDetail { case minimal, medium, full }
 
 /// Reminders and the Home carousel use the same card presentation.
 enum SavyReminderCardAppearance {
-    static func colors(for index: Int) -> (bg: Color, fg: Color, accent: Color) {
+    static func colors(for index: Int) -> (bg: Color, fg: Color, accent: Color, border: Color) {
         switch index {
-        case 0: return (.white, SavyTheme.deepNavy, SavyTheme.crimson)
-        case 1: return (Brand.darkRed, .white, .white)
-        default: return (SavyTheme.bottomNavTan, SavyTheme.deepNavy, SavyTheme.crimson)
+        case 0:
+            return (
+                SavyTheme.adaptive(dark: 0x132740, light: 0xFFFFFF),
+                SavyTheme.adaptive(dark: 0xEEEAE2, light: 0x08172D),
+                SavyTheme.accent,
+                SavyTheme.adaptive(dark: 0x2C4363, light: 0xFFFFFF, darkAlpha: 1, lightAlpha: 0.08)
+            )
+        case 1:
+            return (
+                SavyTheme.adaptive(dark: 0x820E28, light: 0xB00124),
+                .white,
+                .white,
+                SavyTheme.adaptive(dark: 0xA12642, light: 0xFFFFFF, darkAlpha: 1, lightAlpha: 0.08)
+            )
+        default:
+            return (
+                SavyTheme.adaptive(dark: 0xC2A887, light: 0xCCB394),
+                SavyTheme.deepNavy,
+                SavyTheme.adaptive(dark: 0x820E28, light: 0xE60E44),
+                SavyTheme.adaptive(dark: 0xD4BD9E, light: 0xFFFFFF, darkAlpha: 0.35, lightAlpha: 0.08)
+            )
         }
     }
-
 }
 
 /// The small label above a card title that says what kind of card it is.
@@ -765,6 +853,7 @@ struct SavyCardTypeLabel {
 /// Cards begin with their type label, then their title. Saved metadata sits below it;
 /// pin markers and delegation badges do not occupy the card face.
 struct SavyBandCard: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isEditingSavyCardTitle) private var isEditingTitle
     let bg: Color
     let fg: Color
@@ -862,7 +951,7 @@ struct SavyBandCard: View {
             if !isCompact, !secondaryText.isEmpty {
                 Text(secondaryText)
                     .font(.system(size: 12, weight: metadataWeight ?? .medium))
-                    .foregroundStyle(metadataColor ?? fg.opacity(0.55))
+                    .foregroundStyle(metadataColor ?? fg.opacity(colorScheme == .dark ? 0.72 : 0.55))
                     .lineLimit(expandsContent && previewHeight == nil ? nil : (isCompact ? 1 : secondaryLineLimit))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -892,23 +981,9 @@ struct SavyBandCard: View {
                     .tracking(1.5)
                     .lineLimit(1)
                     .accessibilityIdentifier(typeLabel.accessibilityIdentifier ?? "cardTypeLabel")
-                if showsPinIcon {
-                    Spacer(minLength: 4)
-                    Image(systemName: "pin.fill")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(fg.opacity(0.88))
-                        .accessibilityHidden(true)
-                }
             }
+            .padding(.trailing, 28)
             .foregroundStyle(fg.opacity(0.78))
-        } else if showsPinIcon {
-            HStack {
-                Spacer(minLength: 0)
-                Image(systemName: "pin.fill")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(fg.opacity(0.88))
-                    .accessibilityHidden(true)
-            }
         }
     }
 
@@ -927,6 +1002,7 @@ struct SavyBandCard: View {
         .lineLimit(isCompact ? 1 : (previewHeight != nil ? 2 : nil))
         .truncationMode(.tail)
         .fixedSize(horizontal: false, vertical: true)
+        .padding(.trailing, typeLabel == nil ? 28 : 0)
     }
 }
 
@@ -935,6 +1011,7 @@ struct SavyReminderBandCard: View {
     let bg: Color
     let fg: Color
     let accent: Color
+    var border: Color = .white.opacity(0.08)
     var title: String? = nil
     var detail: SavyCardDetail = .minimal
     var showsSchedule: Bool = true
@@ -958,6 +1035,7 @@ struct SavyReminderBandCard: View {
             detail: detail,
             isCompact: !reminder.pinned,
             minimumHeight: reminder.pinned && previewHeight == nil ? 186 : nil,
+            border: border,
             expandsContent: showsCompleteMetadata,
             previewHeight: reminder.pinned ? previewHeight : nil,
             metadataColor: metadataColor,
@@ -1059,7 +1137,7 @@ struct SavyCompletedReminderRow: View {
             Button(action: onToggle) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 24))
-                    .foregroundStyle(SavyTheme.crimson)
+                    .foregroundStyle(SavyTheme.accent)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Reopen")
@@ -1084,9 +1162,9 @@ struct SavyCompletedReminderRow: View {
             .buttonStyle(.plain)
         }
         .padding(12)
-        .background(Color.white.opacity(0.72))
+        .background(SavyTheme.adaptive(dark: 0x132740, light: 0xFFFFFF, darkAlpha: 0.90, lightAlpha: 0.72))
         .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(SavyTheme.deepNavy.opacity(0.08)))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(SavyTheme.surfaceBorder, lineWidth: 1))
         .contextMenu {
             if !titleSession.isEditing {
                 Button("Change Title", systemImage: "pencil") { titleSession.begin(.reminder(reminder)) }

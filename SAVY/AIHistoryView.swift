@@ -25,16 +25,16 @@ struct AIHistoryView<Entry: AIExchangeHost>: View {
                                     .foregroundStyle(Brand.crimson)
                                     .frame(width: 24)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("Reply \(index + 1) · \(exchange.provider)").foregroundStyle(.black)
+                                    Text("Reply \(index + 1) · \(exchange.provider)").foregroundStyle(SavyTheme.ink)
                                     Text(exchange.followUp.first.flatMap { $0.isEmpty ? nil : $0 } ?? "The form")
                                         .font(.system(size: 15))
-                                        .foregroundStyle(.black.opacity(0.6))
+                                        .foregroundStyle(SavyTheme.secondaryText)
                                         .lineLimit(1)
                                 }
                                 Spacer()
                                 Text(exchange.sentAt, style: .time)
                                     .font(.system(size: 15))
-                                    .foregroundStyle(.black.opacity(0.6))
+                                    .foregroundStyle(SavyTheme.secondaryText)
                             }
                         }
                     }
@@ -48,7 +48,7 @@ struct AIHistoryView<Entry: AIExchangeHost>: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: { Image(systemName: "xmark.circle").font(.system(size: 22)) }
-                        .tint(.black)
+                        .tint(SavyTheme.ink)
                 }
             }
         }
@@ -64,6 +64,7 @@ struct AIHistoryView<Entry: AIExchangeHost>: View {
 /// One reply, in the form's own shape. ChatGPT, 2026-11-08: answer "Which part?" first and keep the
 /// submitted form and unchanged answers behind an expandable row.
 struct AIReplyView<Entry: AIExchangeHost>: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Binding var entry: Entry
     let form: String
     let exchangeID: UUID
@@ -95,7 +96,7 @@ struct AIReplyView<Entry: AIExchangeHost>: View {
                 Section {
                     Button { withAnimation { showsSubmitted.toggle() } } label: {
                         HStack(spacing: 12) {
-                            Label("Respond", systemImage: "list.bullet.rectangle").foregroundStyle(.black)
+                            Label("Respond", systemImage: "list.bullet.rectangle").foregroundStyle(SavyTheme.ink)
                             Spacer()
                             Text(exchange.followUp[1].isEmpty ? exchange.followUp[0] : exchange.followUp[1])
                                 .foregroundStyle(Brand.crimson).lineLimit(1)
@@ -118,7 +119,7 @@ struct AIReplyView<Entry: AIExchangeHost>: View {
                 if !unchanged.isEmpty {
                     Button { withAnimation { showsUnchanged.toggle() } } label: {
                         HStack(spacing: 12) {
-                            Label("Unchanged", systemImage: "equal.circle").foregroundStyle(.black)
+                            Label("Unchanged", systemImage: "equal.circle").foregroundStyle(SavyTheme.ink)
                             Spacer()
                             Text(unchanged.count == 1 ? "1 answer" : "\(unchanged.count) answers")
                                 .foregroundStyle(Brand.crimson)
@@ -152,6 +153,8 @@ struct AIReplyView<Entry: AIExchangeHost>: View {
         }
         .sheet(isPresented: $showsRespond) {
             AIRespondView(entry: $entry, form: form, previousID: exchangeID)
+                .preferredColorScheme(colorScheme)
+                .environment(\.colorScheme, colorScheme)
         }
     }
 
@@ -194,11 +197,11 @@ struct AIRespondView<Entry: AIExchangeHost>: View {
                                 .foregroundStyle(Brand.crimson)
                                 .frame(width: 24, height: 22)
                             VStack(alignment: .leading, spacing: 0) {
-                                Text(SendToAI.respondPrompts[index]).foregroundStyle(.black)
+                                Text(SendToAI.respondPrompts[index]).foregroundStyle(SavyTheme.ink)
                                 TextField("", text: $followUp[index], axis: .vertical)
                                     .lineLimit(1...)
                                     .textFieldStyle(.plain)
-                                    .foregroundStyle(.black)
+                                    .foregroundStyle(SavyTheme.ink)
                                     .frame(minHeight: 44, alignment: .topLeading)
                                     .focused($focused, equals: index)
                                     .accessibilityIdentifier("Respond\(index)")
@@ -219,7 +222,7 @@ struct AIRespondView<Entry: AIExchangeHost>: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: { Image(systemName: "xmark.circle").font(.system(size: 22)) }
-                        .tint(.black)
+                        .tint(SavyTheme.ink)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button { send() } label: { Image(systemName: "paperplane.fill").font(.system(size: 20)) }
@@ -253,11 +256,12 @@ struct AIRespondView<Entry: AIExchangeHost>: View {
 /// The Send to AI rows and the Answer section for the forms that are not the shared entry form.
 /// Adam, 2026-11-08: "i want it on all forms." Same chooser, same Send, same reply shape, same History.
 struct AISendToAISection<Entry: AIExchangeHost>: View {
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var jobs = SendToAIJobs.shared
     @Binding var entry: Entry
     let form: String
-    /// Section header color: navy on the white forms, white on the navy Story form.
-    var headerColor: Color = SavyTheme.deepNavy.opacity(0.72)
+    /// Section header color: adaptive secondary text by default.
+    var headerColor: Color = SavyTheme.secondaryText
     @State private var providers = SendToAI.selectedProviders
     @State private var showsHistory = false
 
@@ -307,7 +311,11 @@ struct AISendToAISection<Entry: AIExchangeHost>: View {
         .listRowBackground(Brand.card)
         .onAppear { takeFinishedReplies() }
         .onReceive(jobs.$finished.receive(on: DispatchQueue.main)) { _ in takeFinishedReplies() }
-        .sheet(isPresented: $showsHistory) { AIHistoryView(entry: $entry, form: form) }
+        .sheet(isPresented: $showsHistory) {
+            AIHistoryView(entry: $entry, form: form)
+                .preferredColorScheme(colorScheme)
+                .environment(\.colorScheme, colorScheme)
+        }
 
         if let latest = entry.aiExchanges?.last {
             Section {
@@ -322,7 +330,7 @@ struct AISendToAISection<Entry: AIExchangeHost>: View {
                 }
                 Button { showsHistory = true } label: {
                     HStack(spacing: 12) {
-                        Label("History", systemImage: "clock").foregroundStyle(.black)
+                        Label("History", systemImage: "clock").foregroundStyle(SavyTheme.ink)
                         Spacer()
                         let count = entry.aiExchanges?.count ?? 0
                         Text(count == 1 ? "1 exchange" : "\(count) exchanges").foregroundStyle(Brand.crimson)
@@ -380,11 +388,11 @@ struct AIAnswerField: View {
                 .foregroundStyle(Brand.crimson)
                 .frame(width: 24, height: 22)
             VStack(alignment: .leading, spacing: 0) {
-                Text(prompt).foregroundStyle(.black)
+                Text(prompt).foregroundStyle(SavyTheme.ink)
                 TextField("", text: $text, axis: .vertical)
                     .lineLimit(1...)
                     .textFieldStyle(.plain)
-                    .foregroundStyle(.black)
+                    .foregroundStyle(SavyTheme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(prompt)
             }
@@ -409,7 +417,7 @@ struct AIProviderChooser: View {
                             .font(.system(size: 16))
                             .foregroundStyle(Brand.crimson)
                         Text(provider.rawValue)
-                            .foregroundStyle(chosen ? Brand.crimson : .black)
+                            .foregroundStyle(chosen ? Brand.crimson : SavyTheme.ink)
                     }
                 }
                 .buttonStyle(.plain)
@@ -434,8 +442,8 @@ struct AIQuestionRow: View {
                 .foregroundStyle(Brand.crimson)
                 .frame(width: 24, height: 22)
             VStack(alignment: .leading, spacing: 0) {
-                Text(prompt).foregroundStyle(.black)
-                Text(answer).foregroundStyle(.black)
+                Text(prompt).foregroundStyle(SavyTheme.ink)
+                Text(answer).foregroundStyle(SavyTheme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
             }
@@ -448,7 +456,7 @@ enum AIPage {
     static func header(_ title: String) -> some View {
         Text(title)
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(SavyTheme.deepNavy.opacity(0.72))
+            .foregroundStyle(SavyTheme.secondaryText)
     }
 }
 
@@ -463,7 +471,7 @@ extension View {
             .scrollContentBackground(.hidden)
             .background(SavyTheme.contentBackground.ignoresSafeArea())
             .tint(Brand.crimson)
-            .savyPageTitle(title, color: SavyTheme.deepNavy)
+            .savyPageTitle(title, color: SavyTheme.canvasHeading)
     }
 }
 
@@ -484,10 +492,10 @@ struct ClaudeKeyView: View {
                             .foregroundStyle(Brand.crimson)
                             .frame(width: 24, height: 22)
                         VStack(alignment: .leading, spacing: 0) {
-                            Text("Paste the Claude key").foregroundStyle(.black)
+                            Text("Paste the Claude key").foregroundStyle(SavyTheme.ink)
                             SecureField("", text: $key)
                                 .textFieldStyle(.plain)
-                                .foregroundStyle(.black)
+                                .foregroundStyle(SavyTheme.ink)
                                 .frame(minHeight: 44, alignment: .topLeading)
                                 .accessibilityIdentifier("ClaudeKey")
                         }
@@ -503,7 +511,7 @@ struct ClaudeKeyView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: { Image(systemName: "xmark.circle").font(.system(size: 22)) }
-                        .tint(.black)
+                        .tint(SavyTheme.ink)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button {

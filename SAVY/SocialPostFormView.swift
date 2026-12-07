@@ -60,13 +60,13 @@ struct SocialPostFormView: View {
             .scrollContentBackground(.hidden)
             .background(SavyTheme.contentBackground.ignoresSafeArea())
             .tint(Brand.crimson)
-            .savyPageTitle(post.headline, color: SavyTheme.deepNavy)
+            .savyPageTitle(post.headline, color: SavyTheme.canvasHeading)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { cancel() } label: {
                         Image(systemName: "xmark.circle").font(.system(size: 22))
                     }
-                    .tint(.black)
+                    .tint(SavyTheme.ink)
                     .accessibilityLabel("Cancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -76,9 +76,8 @@ struct SocialPostFormView: View {
                     .accessibilityLabel("Save")
                 }
             }
-            .toolbarBackground(Color.white, for: .navigationBar)
+            .toolbarBackground(SavyTheme.contentBackground, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.light, for: .navigationBar)
             .onChange(of: post.status) { _, status in
                 if status == .posted, post.postedAt == nil {
                     postedDate = Date()
@@ -97,7 +96,6 @@ struct SocialPostFormView: View {
         }
         .overlay { if showSaved { toast("Saved") } }
         .overlay { if showCopied { toast("Copied") } }
-        .preferredColorScheme(.light)
         .savyMacFormSheet()
     }
 
@@ -116,7 +114,7 @@ struct SocialPostFormView: View {
             HStack {
                 Text("\(post.characterCount) / \(SocialPost.xCharacterLine)")
                     .font(.system(size: 13, weight: .heavy))
-                    .foregroundStyle(post.characterCount > SocialPost.xCharacterLine ? Brand.crimson : .black.opacity(0.45))
+                    .foregroundStyle(post.characterCount > SocialPost.xCharacterLine ? Brand.crimson : SavyTheme.tertiaryText)
                     .accessibilityIdentifier("PostCharacterCount")
                 Spacer()
                 if post.characterCount > SocialPost.xCharacterLine {
@@ -242,7 +240,7 @@ struct SocialPostFormView: View {
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(SavyTheme.deepNavy.opacity(0.72))
+            .foregroundStyle(SavyTheme.secondaryText)
     }
 
     private func enumMenu<T: CaseIterable & Identifiable & Hashable>(
@@ -272,9 +270,9 @@ struct SocialPostFormView: View {
                         } label: {
                             Text(area)
                                 .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(isOn ? .white : .black)
+                                .foregroundStyle(isOn ? .white : SavyTheme.ink)
                                 .padding(.vertical, 6).padding(.horizontal, 12)
-                                .background(isOn ? Brand.crimson : Color(white: 0.92))
+                                .background(isOn ? Brand.crimson : SavyTheme.adaptive(dark: 0x1E3756, light: 0xEBEBEB))
                                 .clipShape(Capsule())
                         }
                         .buttonStyle(.plain)
@@ -305,7 +303,7 @@ struct SocialPostFormView: View {
                                 }.foregroundStyle(.secondary)
                             }
                             .padding(.vertical, 5).padding(.horizontal, 10)
-                            .background(Color(white: 0.92)).clipShape(Capsule())
+                            .background(SavyTheme.adaptive(dark: 0x1E3756, light: 0xEBEBEB)).clipShape(Capsule())
                         }
                     }
                 }
@@ -319,10 +317,10 @@ struct SocialPostFormView: View {
             VStack(spacing: 12) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 46)).foregroundStyle(Brand.crimson)
-                Text(title).font(Brand.serif(30)).foregroundStyle(.black)
+                Text(title).font(Brand.serif(30)).foregroundStyle(SavyTheme.ink)
             }
             .padding(.horizontal, 40).padding(.vertical, 30)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 22))
+            .background(SavyTheme.cardSurface, in: RoundedRectangle(cornerRadius: 22))
             .shadow(color: .black.opacity(0.2), radius: 28, y: 12)
         }
         .transition(.opacity)

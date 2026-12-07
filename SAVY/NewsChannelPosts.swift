@@ -80,6 +80,7 @@ enum SavedPost: Identifiable {
 /// Saved posts share the Reminders card layout. The inline count measures saved posts on
 /// this phone against Adam's 50-post target; it does not claim anything was published.
 struct NewsChannelPostsGroup: View {
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var store: SocialPostStore
     /// Post entries saved through the bolt's Post door (the Reminder form's fourth face).
     @ObservedObject var reminderStore: ReminderStore
@@ -117,12 +118,18 @@ struct NewsChannelPostsGroup: View {
             SocialPostFormView(existing: post, recentAreas: store.recentAreas) { updated in
                 store.save(updated)
             }
+            .preferredColorScheme(colorScheme)
+            .environment(\.colorScheme, colorScheme)
         }
         .sheet(item: $editingEntry) { entry in
             ReminderFormView(existing: entry, existingTags: reminderStore.recentTags, onSaveAttempt: { reminderStore.save($0) }) { _ in }
+                .preferredColorScheme(colorScheme)
+                .environment(\.colorScheme, colorScheme)
         }
         .sheet(isPresented: $isComposing) {
             ReminderFormView(initialKind: .post, existing: nil, existingTags: reminderStore.recentTags, onSaveAttempt: { reminderStore.save($0) }) { _ in }
+                .preferredColorScheme(colorScheme)
+                .environment(\.colorScheme, colorScheme)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("newsChannelPosts")
@@ -141,7 +148,7 @@ struct NewsChannelPostsGroup: View {
                 Spacer()
                 Text("\(count) / 50")
                     .font(.system(size: 14, weight: .heavy))
-                    .foregroundStyle(SavyTheme.deepNavy)
+                    .foregroundStyle(SavyTheme.canvasHeading)
                     .accessibilityIdentifier("postSavedCount")
                 Button {
                     SavyHapticFeedback.primaryImpact()
@@ -150,7 +157,7 @@ struct NewsChannelPostsGroup: View {
                     Image(systemName: "plus.circle.fill")
                         .font(.system(size: 26, weight: .bold))
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, SavyTheme.crimson)
+                        .foregroundStyle(.white, SavyTheme.accent)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("New post")
@@ -172,7 +179,28 @@ struct NewsChannelPostsGroup: View {
                 onMoveUp: { move(savedPost, direction: -1) },
                 onMoveDown: { move(savedPost, direction: 1) },
                 gestureAccessibilityIdentifier: "postRow-\(post.id.uuidString)",
-                cardTitle: .post(post)
+                cardTitle: .post(post),
+                pinControl: SavyPinConfig(
+                    pinned: post.pinned,
+                    cardBackground: palette.bg,
+                    unpinnedOutline: palette.fg.opacity(0.72),
+                    pinnedOutline: palette.fg,
+                    heading: savedPost.preview.title,
+                    accessibilityID: "postPin-\(savedPost.id)",
+                    action: {
+                        var updated = post
+                        updated.pinned.toggle()
+                        store.save(updated)
+                        let posts = SavedPost.defaultOrder(store: store, reminderStore: reminderStore)
+                        withAnimation(.snappy) {
+                            cardOrder.moveToFrontOfPinGroup(
+                                savedPost.id,
+                                defaultOrder: posts.map(\.id),
+                                pinnedIDs: Set(posts.filter(\.isPinned).map(\.id))
+                            )
+                        }
+                    }
+                )
             ) {
                 NewsChannelPostRow(post: post, palette: palette)
             }
@@ -190,7 +218,26 @@ struct NewsChannelPostsGroup: View {
                 onMoveUp: { move(savedPost, direction: -1) },
                 onMoveDown: { move(savedPost, direction: 1) },
                 gestureAccessibilityIdentifier: "postEntryRow-\(entry.id.uuidString)",
-                cardTitle: .reminder(entry, title: savedPost.preview.title)
+                cardTitle: .reminder(entry, title: savedPost.preview.title),
+                pinControl: SavyPinConfig(
+                    pinned: entry.pinned,
+                    cardBackground: palette.bg,
+                    unpinnedOutline: palette.fg.opacity(0.72),
+                    pinnedOutline: palette.fg,
+                    heading: savedPost.preview.title,
+                    accessibilityID: "postPin-\(savedPost.id)",
+                    action: {
+                        reminderStore.togglePin(entry)
+                        let posts = SavedPost.defaultOrder(store: store, reminderStore: reminderStore)
+                        withAnimation(.snappy) {
+                            cardOrder.moveToFrontOfPinGroup(
+                                savedPost.id,
+                                defaultOrder: posts.map(\.id),
+                                pinnedIDs: Set(posts.filter(\.isPinned).map(\.id))
+                            )
+                        }
+                    }
+                )
             ) {
                 NewsChannelPostEntryRow(entry: entry, palette: palette)
             }
@@ -226,6 +273,14 @@ struct NewsChannelPostsGroup: View {
             // pin them, that they appear in the carousel on the homepage." Pinning here now takes
             // the first pinned spot, the same as pinning a Reminder or an Action.
             reminderStore.togglePin(entry)
+            let posts = SavedPost.defaultOrder(store: store, reminderStore: reminderStore)
+            withAnimation(.snappy) {
+                cardOrder.moveToFrontOfPinGroup(
+                    SavedPost.entry(entry).id,
+                    defaultOrder: posts.map(\.id),
+                    pinnedIDs: Set(posts.filter(\.isPinned).map(\.id))
+                )
+            }
         })
         list.append(SavySwipeAction(title: "Delete", icon: "trash", bg: Color(hex: 0xB00124)) {
             reminderStore.delete(entry)
@@ -240,11 +295,11 @@ struct NewsChannelPostsGroup: View {
                 .foregroundStyle(SavyTheme.ink)
             Text("Tap + to choose a theme and begin.")
                 .font(.system(size: 15))
-                .foregroundStyle(.black.opacity(0.55))
+                .foregroundStyle(SavyTheme.secondaryText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(22)
-        .background(.white, in: RoundedRectangle(cornerRadius: 12))
+        .background(SavyTheme.cardSurface, in: RoundedRectangle(cornerRadius: 12))
         .shadow(color: .black.opacity(0.04), radius: 10, y: 4)
     }
 
@@ -257,6 +312,14 @@ struct NewsChannelPostsGroup: View {
         }
         list.append(SavySwipeAction(title: post.pinned ? "Unpin" : "Pin", icon: "pin", bg: Brand.tileBlue) {
             store.togglePin(post)
+            let posts = SavedPost.defaultOrder(store: store, reminderStore: reminderStore)
+            withAnimation(.snappy) {
+                cardOrder.moveToFrontOfPinGroup(
+                    SavedPost.legacy(post).id,
+                    defaultOrder: posts.map(\.id),
+                    pinnedIDs: Set(posts.filter(\.isPinned).map(\.id))
+                )
+            }
         })
         list.append(SavySwipeAction(title: "Delete", icon: "trash", bg: Color(hex: 0xB00124)) {
             store.delete(post)
@@ -276,28 +339,28 @@ struct NewsChannelPostPalette {
     init(index: Int) {
         switch index % 4 {
         case 0:
-            bg = .white
-            fg = SavyTheme.deepNavy
-            accent = SavyTheme.crimson
-            border = .white.opacity(0.08)
-            pin = SavyTheme.crimson
+            bg = SavyTheme.adaptive(dark: 0x132740, light: 0xFFFFFF)
+            fg = SavyTheme.adaptive(dark: 0xEEEAE2, light: 0x08172D)
+            accent = SavyTheme.accent
+            border = SavyTheme.adaptive(dark: 0x2C4363, light: 0xFFFFFF, darkAlpha: 1, lightAlpha: 0.08)
+            pin = SavyTheme.accent
         case 1:
-            bg = Brand.darkRed
+            bg = SavyTheme.adaptive(dark: 0x820E28, light: 0xB00124)
             fg = .white
             accent = .white
-            border = .white.opacity(0.08)
+            border = SavyTheme.adaptive(dark: 0xA12642, light: 0xFFFFFF, darkAlpha: 1, lightAlpha: 0.08)
             pin = .white
         case 2:
-            bg = SavyTheme.bottomNavTan
+            bg = SavyTheme.adaptive(dark: 0xC2A887, light: 0xCCB394)
             fg = SavyTheme.deepNavy
-            accent = SavyTheme.crimson
-            border = .white.opacity(0.08)
-            pin = SavyTheme.crimson
+            accent = SavyTheme.adaptive(dark: 0x820E28, light: 0xE60E44)
+            border = SavyTheme.adaptive(dark: 0xD4BD9E, light: 0xFFFFFF, darkAlpha: 0.35, lightAlpha: 0.08)
+            pin = SavyTheme.adaptive(dark: 0x820E28, light: 0xE60E44)
         default:
-            bg = SavyTheme.deepNavy
-            fg = .white
-            accent = SavyTheme.crimson
-            border = SavyTheme.bottomNavTan.opacity(0.75)
+            bg = SavyTheme.adaptive(dark: 0x1D3554, light: 0x08172D)
+            fg = SavyTheme.adaptive(dark: 0xEEEAE2, light: 0xFFFFFF)
+            accent = SavyTheme.accent
+            border = SavyTheme.adaptive(dark: 0x3E5C82, light: 0xCCB394, darkAlpha: 1, lightAlpha: 0.75)
             pin = SavyTheme.bottomNavTan
         }
     }

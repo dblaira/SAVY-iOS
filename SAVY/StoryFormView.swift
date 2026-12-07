@@ -38,22 +38,22 @@ struct StoryFormView: View {
             Form {
                 titleSection
                 bodySection
-                AISendToAISection(entry: $story, form: story.aiForm, headerColor: .white.opacity(0.72))
+                AISendToAISection(entry: $story, form: story.aiForm, headerColor: SavyTheme.secondaryText)
                 if story.hasContent {
                     sendSection
                 }
                 statusSection
             }
             .scrollContentBackground(.hidden)
-            .background(SavyTheme.pageBackground.ignoresSafeArea())
+            .background(SavyTheme.contentBackground.ignoresSafeArea())
             .tint(Brand.crimson)
-            .savyPageTitle(story.headline, color: SavyTheme.deepNavy)
+            .savyPageTitle(story.headline, color: SavyTheme.canvasHeading)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { cancel() } label: {
                         Image(systemName: "xmark.circle").font(.system(size: 22))
                     }
-                    .tint(.black)
+                    .tint(SavyTheme.ink)
                     .accessibilityLabel("Cancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -63,9 +63,8 @@ struct StoryFormView: View {
                     .accessibilityLabel("Save")
                 }
             }
-            .toolbarBackground(Color.white, for: .navigationBar)
+            .toolbarBackground(SavyTheme.contentBackground, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.light, for: .navigationBar)
             .onChange(of: story.status) { _, status in
                 if status == .posted, story.postedAt == nil {
                     postedDate = Date()
@@ -83,7 +82,6 @@ struct StoryFormView: View {
         }
         .overlay { if showSaved { toast("Saved") } }
         .overlay { if showCopied { toast("Copied") } }
-        .preferredColorScheme(.light)
         .savyMacFormSheet()
     }
 
@@ -115,7 +113,7 @@ struct StoryFormView: View {
                 if story.body.isEmpty {
                     Text("Paste or write the body — bullets, numbered lists, and quotes stay as written")
                         .font(.system(size: 17))
-                        .foregroundStyle(.black.opacity(0.3))
+                        .foregroundStyle(SavyTheme.tertiaryText)
                         .padding(.top, 8)
                         .padding(.leading, 5)
                 }
@@ -130,7 +128,7 @@ struct StoryFormView: View {
             HStack {
                 Text("\(story.wordCount) words")
                     .font(.system(size: 13, weight: .heavy))
-                    .foregroundStyle(.black.opacity(0.45))
+                    .foregroundStyle(SavyTheme.tertiaryText)
                     .accessibilityIdentifier("StoryWordCount")
                 Spacer()
             }
@@ -181,7 +179,7 @@ struct StoryFormView: View {
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(.white.opacity(0.72))
+            .foregroundStyle(SavyTheme.secondaryText)
     }
 
     private func toast(_ title: String) -> some View {
@@ -190,10 +188,10 @@ struct StoryFormView: View {
             VStack(spacing: 12) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 46)).foregroundStyle(Brand.crimson)
-                Text(title).font(Brand.serif(30)).foregroundStyle(.black)
+                Text(title).font(Brand.serif(30)).foregroundStyle(SavyTheme.ink)
             }
             .padding(.horizontal, 40).padding(.vertical, 30)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 22))
+            .background(SavyTheme.cardSurface, in: RoundedRectangle(cornerRadius: 22))
             .shadow(color: .black.opacity(0.2), radius: 28, y: 12)
         }
         .transition(.opacity)

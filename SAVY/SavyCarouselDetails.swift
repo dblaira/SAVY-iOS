@@ -63,19 +63,20 @@ struct SavyCarouselPillStyle {
     let background: Color
 
     static let cream = SavyCarouselPillStyle(
-        iconColor: Brand.crimson,
-        textColor: Color(hex: 0x737373),
-        background: Color(hex: 0xE2D4B9)
+        iconColor: SavyTheme.accent,
+        textColor: SavyTheme.adaptive(dark: 0xB4AFA4, light: 0x737373),
+        background: SavyTheme.adaptive(dark: 0x1E3756, light: 0xE2D4B9)
     )
 
     static let darkRed = SavyCarouselPillStyle(
         iconColor: .white,
-        textColor: Color(hex: 0xF0D9DC),
-        background: Color(hex: 0x98011F)
+        textColor: SavyTheme.adaptive(dark: 0xE6CFD4, light: 0xF0D9DC),
+        background: SavyTheme.adaptive(dark: 0x670A1F, light: 0x98011F)
     )
 }
 
 struct SavyCarouselDetailPills: View {
+    @Environment(\.colorScheme) private var colorScheme
     let details: [SavyCarouselDetail]
     var style: SavyCarouselPillStyle = .cream
 
@@ -111,6 +112,12 @@ struct SavyCarouselDetailPills: View {
                     .padding(.horizontal, 8)
                     .frame(height: 24)
                     .background(style.background, in: Capsule())
+                    .overlay {
+                        if colorScheme == .dark {
+                            Capsule()
+                                .strokeBorder(.white.opacity(0.08), lineWidth: 0.75)
+                        }
+                    }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(detail.accessibilityLabel)
                     .accessibilityIdentifier("carouselDetail-\(detail.kind.rawValue)")

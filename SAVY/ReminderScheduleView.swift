@@ -16,6 +16,7 @@ extension EnvironmentValues {
 /// the parent entry or requests Calendar access.
 @MainActor
 struct ReminderScheduleView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scheduleOrganizerEmail) private var signedInEmail
 
@@ -71,11 +72,11 @@ struct ReminderScheduleView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Color.white.ignoresSafeArea())
+            .background(SavyTheme.contentBackground.ignoresSafeArea())
             .tint(Brand.crimson)
             .accessibilityIdentifier("scheduleForm")
             .environment(\.timeZone, schedule.calendar.timeZone)
-            .savyPageTitle("Schedule", color: SavyTheme.deepNavy)
+            .savyPageTitle("Schedule", color: SavyTheme.canvasHeading)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -86,14 +87,21 @@ struct ReminderScheduleView: View {
                         .accessibilityIdentifier("scheduleDone")
                 }
             }
-            .toolbarBackground(Color.white, for: .navigationBar)
+            .toolbarBackground(SavyTheme.contentBackground, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.light, for: .navigationBar)
             .onAppear {
                 if organizerEmail.isEmpty { organizerEmail = signedInEmail }
             }
-            .sheet(isPresented: $showCalendars) { calendarPicker }
-            .sheet(isPresented: $showTimeZones) { timeZonePicker }
+            .sheet(isPresented: $showCalendars) {
+                calendarPicker
+                    .preferredColorScheme(colorScheme)
+                    .environment(\.colorScheme, colorScheme)
+            }
+            .sheet(isPresented: $showTimeZones) {
+                timeZonePicker
+                    .preferredColorScheme(colorScheme)
+                    .environment(\.colorScheme, colorScheme)
+            }
             .alert("Schedule", isPresented: Binding(
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
@@ -103,7 +111,6 @@ struct ReminderScheduleView: View {
                 Text(errorMessage ?? "")
             }
         }
-        .preferredColorScheme(.light)
         .savyMacFormSheet()
     }
 
@@ -378,8 +385,8 @@ struct ReminderScheduleView: View {
                 .listRowBackground(Brand.card)
             }
             .scrollContentBackground(.hidden)
-            .background(Color.white)
-            .savyPageTitle("Calendar", color: SavyTheme.deepNavy)
+            .background(SavyTheme.contentBackground)
+            .savyPageTitle("Calendar", color: SavyTheme.canvasHeading)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { showCalendars = false }
@@ -395,7 +402,7 @@ struct ReminderScheduleView: View {
             showCalendars = false
         } label: {
             HStack {
-                Text(title).foregroundStyle(SavyTheme.deepNavy)
+                Text(title).foregroundStyle(SavyTheme.canvasHeading)
                 Spacer()
                 if schedule.calendarIdentifier == identifier {
                     Image(systemName: "checkmark").foregroundStyle(Brand.crimson)
@@ -416,7 +423,7 @@ struct ReminderScheduleView: View {
                     } label: {
                         HStack {
                             Text(identifier.replacingOccurrences(of: "_", with: " "))
-                                .foregroundStyle(SavyTheme.deepNavy)
+                                .foregroundStyle(SavyTheme.canvasHeading)
                             Spacer()
                             if schedule.timeZoneIdentifier == identifier {
                                 Image(systemName: "checkmark").foregroundStyle(Brand.crimson)
@@ -428,8 +435,8 @@ struct ReminderScheduleView: View {
             }
             .searchable(text: $timeZoneSearch, prompt: "City or time zone")
             .scrollContentBackground(.hidden)
-            .background(Color.white)
-            .savyPageTitle("Time Zone", color: SavyTheme.deepNavy)
+            .background(SavyTheme.contentBackground)
+            .savyPageTitle("Time Zone", color: SavyTheme.canvasHeading)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { showTimeZones = false }
@@ -441,7 +448,7 @@ struct ReminderScheduleView: View {
 
     private func valueRow(_ title: String, value: String) -> some View {
         HStack {
-            Text(title).foregroundStyle(SavyTheme.deepNavy)
+            Text(title).foregroundStyle(SavyTheme.canvasHeading)
             Spacer()
             Text(value).foregroundStyle(Brand.crimson)
                 .multilineTextAlignment(.trailing)

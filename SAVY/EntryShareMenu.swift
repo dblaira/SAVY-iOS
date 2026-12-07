@@ -9,7 +9,7 @@ struct EntryShareMenu: View {
             shareIcon
         }
         .buttonStyle(.plain)
-        .tint(.black)
+        .tint(SavyTheme.ink)
         .accessibilityLabel("Share")
         .accessibilityIdentifier("shareForm")
     }
@@ -20,14 +20,14 @@ struct EntryShareMenu: View {
         } else {
             symbol
                 .background(.regularMaterial, in: Circle())
-                .overlay(Circle().stroke(.black.opacity(0.1), lineWidth: 0.5))
+                .overlay(Circle().stroke(SavyTheme.surfaceBorder, lineWidth: 0.5))
         }
     }
 
     private var symbol: some View {
         Image(systemName: "square.and.arrow.up")
             .font(.system(size: 30))
-            .foregroundStyle(.black)
+            .foregroundStyle(SavyTheme.ink)
             .frame(width: 64, height: 64)
             .contentShape(Circle())
     }
@@ -41,20 +41,20 @@ struct EntryShareBar: View {
     private let raisedOverlap: CGFloat = 22
 
     var body: some View {
-        Color.white
+        SavyTheme.contentBackground
             .frame(height: 64 - raisedOverlap + bottomPadding)
             .overlay(alignment: .top) {
                 Rectangle()
-                    .fill(Color.black.opacity(0.2))
+                    .fill(SavyTheme.surfaceBorder)
                     .frame(height: 1)
                     .allowsHitTesting(false)
             }
             .overlay(alignment: .top) {
                 EntryShareMenu(content: content)
                     .disabled(!isEnabled)
-                    .background(Color.white, in: Circle())
+                    .background(SavyTheme.cardSurface, in: Circle())
                     .offset(y: -raisedOverlap)
             }
-            .background(Color.white.ignoresSafeArea(.container, edges: .bottom))
+            .background(SavyTheme.contentBackground.ignoresSafeArea(.container, edges: .bottom))
     }
 }

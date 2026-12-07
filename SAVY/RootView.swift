@@ -66,6 +66,7 @@ enum RootHomeLayout {
 }
 
 struct RootView: View {
+    @AppStorage("appearance") private var appearance = "light"
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var notificationStatus = NotificationScheduler.status
     let session: AuthSession?
@@ -77,6 +78,7 @@ struct RootView: View {
     @StateObject private var postStore: SocialPostStore
     @StateObject private var postCardOrder = PostCardOrderStore()
     @StateObject private var connectionStore: ConnectionStore
+    @StateObject private var connectionCardOrder = PostCardOrderStore(key: PostCardOrderStore.connectionsDefaultsKey)
     @StateObject private var storyStore: StoryStore
     @StateObject private var documentSync: CloudKitDocumentSync
     @State private var isPersonalAuthorityReviewPresented = false
@@ -85,6 +87,10 @@ struct RootView: View {
     @State private var recoveringDraft: EntryRecoveryDraft?
     @ObservedObject private var cardTitleEditing = SavyCardTitleEditingState.shared
     private let syncsWithCloud: Bool
+
+    private var preferredScheme: ColorScheme {
+        appearance == "dark" ? .dark : .light
+    }
 
     private var showsBottomNavigation: Bool {
         #if targetEnvironment(macCatalyst)
@@ -233,6 +239,7 @@ struct RootView: View {
                             postCardOrder: postCardOrder,
                             storyStore: storyStore,
                             connectionStore: connectionStore,
+                            connectionCardOrder: connectionCardOrder,
                             onSignOut: onSignOut,
                             onOpenPersonalAuthorityReview: {
                                 isPersonalAuthorityReviewPresented = true
@@ -293,6 +300,8 @@ struct RootView: View {
                 }
             }) { kind in
                 reminderEntrySheet(for: kind)
+                    .preferredColorScheme(preferredScheme)
+                    .environment(\.colorScheme, preferredScheme)
             }
             .fullScreenCover(isPresented: $isPersonalAuthorityReviewPresented) {
                 PersonalAuthorityReviewView()
@@ -336,9 +345,13 @@ struct RootView: View {
             #endif
         }
         .savySolidTopScrollEdge()
+        .preferredColorScheme(preferredScheme)
+        .environment(\.colorScheme, preferredScheme)
         .environment(\.scheduleOrganizerEmail, session?.user.displayEmail ?? "")
         .sheet(item: $recoveringDraft) { draft in
             recoveredEntrySheet(draft)
+                .preferredColorScheme(preferredScheme)
+                .environment(\.colorScheme, preferredScheme)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -405,8 +418,9 @@ struct RootView: View {
     @ViewBuilder
     private var accountMenuButton: some View {
         VStack {
-            HStack {
+            HStack(spacing: 8) {
                 Spacer()
+                SavyAppearanceToggleButton(style: .onDarkHero)
                 SavyAccountMenuButton(
                     onSignOut: onSignOut,
                     onOpenPersonalAuthorityReview: {
@@ -430,6 +444,7 @@ private struct IsolatedUITestCandidateClient: CowboyCandidateSubmitting {
 }
 
 struct EditorialHomeView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @ObservedObject var leverageStore: LeverageDataStore
     @ObservedObject var reminderStore: ReminderStore
@@ -437,6 +452,7 @@ struct EditorialHomeView: View {
     @ObservedObject var postCardOrder: PostCardOrderStore
     @ObservedObject var storyStore: StoryStore
     @ObservedObject var connectionStore: ConnectionStore
+    @ObservedObject var connectionCardOrder: PostCardOrderStore
     let onSignOut: (() -> Void)?
     let onOpenPersonalAuthorityReview: () -> Void
     @State private var editingReminder: Reminder?
@@ -444,7 +460,6 @@ struct EditorialHomeView: View {
     @State private var editingSocialPost: SocialPost?
     @State private var selectedPreviewLeverage: HomePreviewLeverageDestination?
     @StateObject private var sectionPinStore = HomeSectionPinStore()
-    @StateObject private var connectionCardOrder = PostCardOrderStore(key: PostCardOrderStore.connectionsDefaultsKey)
     @State private var armedHomeCardID: String?
     @State private var selectedHomeCard: HomeLeverageCard?
 
@@ -472,7 +487,7 @@ struct EditorialHomeView: View {
 
                         if onSignOut != nil {
                             contentSourceBand
-                                .background(.white, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .background(SavyTheme.cardSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .padding(.horizontal, RootHomeLayout.horizontalPadding)
                                 .padding(.top, 24)
                         }
@@ -485,17 +500,35 @@ struct EditorialHomeView: View {
                     )
                     .background {
                         GeometryReader { landscape in
-                            Image("HomeMountainLandscape")
-                                .resizable()
-                                .scaledToFill()
-                                .frame(
-                                    width: landscape.size.width,
-                                    height: proxy.size.height + proxy.safeAreaInsets.top
-                                )
-                                .clipped()
-                                // Keep the crop independent of saved card count. Once the
-                                // header scrolls away, the landscape stays behind the cards.
-                                .offset(y: max(0, -landscape.frame(in: .named("homeLandscapeScroll")).minY))
+                            ZStack {
+                                Image("HomeMountainLandscape")
+                                    .resizable()
+                                    .scaledToFill()
+                                    .saturation(colorScheme == .dark ? 0.75 : 1.0)
+                                    .frame(
+                                        width: landscape.size.width,
+                                        height: proxy.size.height + proxy.safeAreaInsets.top
+                                    )
+                                    .clipped()
+                                if colorScheme == .dark {
+                                    LinearGradient(
+                                        stops: [
+                                            .init(color: SavyTheme.deepNavy.opacity(0.62), location: 0),
+                                            .init(color: SavyTheme.deepNavy.opacity(0.42), location: 0.45),
+                                            .init(color: SavyTheme.deepNavy.opacity(0.74), location: 1),
+                                        ],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    )
+                                    .frame(
+                                        width: landscape.size.width,
+                                        height: proxy.size.height + proxy.safeAreaInsets.top
+                                    )
+                                }
+                            }
+                            // Keep the crop independent of saved card count. Once the
+                            // header scrolls away, the landscape stays behind the cards.
+                            .offset(y: max(0, -landscape.frame(in: .named("homeLandscapeScroll")).minY))
                         }
                         .clipped()
                         .allowsHitTesting(false)
@@ -523,7 +556,7 @@ struct EditorialHomeView: View {
         .navigationDestination(item: $selectedHomeCard) { card in
             if let section = leverageStore.section(id: card.sectionID) {
                 if section.id == "beliefs" {
-                    ConnectionView(section: section, store: connectionStore)
+                    ConnectionView(section: section, store: connectionStore, cardOrder: connectionCardOrder)
                 } else if section.id == "news-channel" {
                     LeverageSectionView(section: section, postStore: postStore, storyStore: storyStore, reminderStore: reminderStore, postCardOrder: postCardOrder)
                 } else {
@@ -536,6 +569,8 @@ struct EditorialHomeView: View {
         }
         .sheet(item: $editingReminder) { reminder in
             ReminderFormView(existing: reminder, existingTags: reminderStore.recentTags, onSaveAttempt: { reminderStore.save($0) }) { _ in }
+                .preferredColorScheme(colorScheme)
+                .environment(\.colorScheme, colorScheme)
         }
         .sheet(item: $editingConnectionEntry) { entry in
             ReminderFormView(
@@ -545,11 +580,15 @@ struct EditorialHomeView: View {
                 onSaveAttempt: { connectionStore.save($0) },
                 onSave: { _ in }
             )
+            .preferredColorScheme(colorScheme)
+            .environment(\.colorScheme, colorScheme)
         }
         .sheet(item: $editingSocialPost) { post in
             SocialPostFormView(existing: post, recentAreas: postStore.recentAreas) { updated in
                 postStore.save(updated)
             }
+            .preferredColorScheme(colorScheme)
+            .environment(\.colorScheme, colorScheme)
         }
         #if DEBUG
         .onReceive(NotificationCenter.default.publisher(for: SavyScreenCapture.openHomeSection)) { note in
@@ -568,12 +607,12 @@ struct EditorialHomeView: View {
 
                 Text(leverageStore.status)
                     .font(SavyTheme.readingLabel(13))
-                    .foregroundStyle(leverageStore.isLiveContent ? SavyTheme.deepNavy : SavyTheme.crimson)
+                    .foregroundStyle(leverageStore.isLiveContent ? SavyTheme.canvasHeading : SavyTheme.accent)
 
                 if leverageStore.isLoading {
                     ProgressView()
                         .controlSize(.small)
-                        .tint(SavyTheme.crimson)
+                        .tint(SavyTheme.accent)
                 }
 
                 Spacer()
@@ -581,12 +620,12 @@ struct EditorialHomeView: View {
 
             Text(leverageStore.statusDetail)
                 .font(SavyTheme.readingBody(13))
-                .foregroundStyle(SavyTheme.deepNavy.opacity(0.72))
+                .foregroundStyle(SavyTheme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text("Capture: \(reminderStore.syncStatusLabel)")
                 .font(SavyTheme.readingBody(13))
-                .foregroundStyle(SavyTheme.deepNavy.opacity(0.72))
+                .foregroundStyle(SavyTheme.secondaryText)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -596,7 +635,7 @@ struct EditorialHomeView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(SavyTheme.deepNavy.opacity(0.12), lineWidth: 1)
+                .stroke(SavyTheme.surfaceBorder, lineWidth: 1)
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(leverageStore.status). \(leverageStore.statusDetail)")
@@ -612,11 +651,14 @@ struct EditorialHomeView: View {
 
             Spacer(minLength: 0)
 
-            SavyAccountMenuButton(
-                onSignOut: onSignOut,
-                onOpenPersonalAuthorityReview: onOpenPersonalAuthorityReview
-            )
-                .padding(.top, RootHomeLayout.accountMenuHeroWordmarkOffset)
+            HStack(spacing: 8) {
+                SavyAppearanceToggleButton(style: .onDarkHero)
+                SavyAccountMenuButton(
+                    onSignOut: onSignOut,
+                    onOpenPersonalAuthorityReview: onOpenPersonalAuthorityReview
+                )
+            }
+            .padding(.top, RootHomeLayout.accountMenuHeroWordmarkOffset)
         }
         .padding(.horizontal, RootHomeLayout.horizontalPadding)
         .padding(.top, topInset + RootHomeLayout.heroContentTopPadding)
@@ -640,16 +682,34 @@ struct EditorialHomeView: View {
                 ForEach(Array(feedRows.enumerated()), id: \.element.id) { index, entry in
                     switch entry.source {
                     case let .reminder(reminder):
+                        let isLeadPinned = index == 0 && reminder.pinned
+                        let cardBg = isLeadPinned ? SavyTheme.adaptive(dark: 0x820E28, light: 0xB00124) : Brand.card
+                        let cardFg: Color = isLeadPinned ? .white : SavyTheme.canvasHeading
                         SavyEditableCardButton(cardTitle: .reminder(reminder, title: entry.title), action: {
                             editingReminder = reminder
                         }) {
                             HomeFeedRowView(
                                 entry: entry,
                                 isPinned: reminder.pinned,
-                                isLeadPinned: index == 0 && reminder.pinned
+                                isLeadPinned: isLeadPinned
                             )
                         }
                         .buttonStyle(.plain)
+                        .overlay(alignment: .topTrailing) {
+                            SavyPinButton(
+                                pinned: reminder.pinned,
+                                cardBackground: cardBg,
+                                unpinnedOutline: cardFg.opacity(0.72),
+                                pinnedOutline: cardFg,
+                                heading: entry.title,
+                                accessibilityID: "homeCarouselPin-\(entry.id)",
+                                action: {
+                                    withAnimation(.snappy) { reminderStore.togglePin(reminder) }
+                                }
+                            )
+                            .padding(.top, 6)
+                            .padding(.trailing, 6)
+                        }
                         .accessibilityIdentifier("greatestLeverageReminder")
 
                     case let .leverage(section, item):
@@ -657,16 +717,39 @@ struct EditorialHomeView: View {
                             id: item.id,
                             defaultValue: section.items.prefix(2).contains { $0.id == item.id }
                         )
+                        let isLeadPinned = index == 0 && isPinned
+                        let cardBg = isLeadPinned ? SavyTheme.adaptive(dark: 0x820E28, light: 0xB00124) : Brand.card
+                        let cardFg: Color = isLeadPinned ? .white : SavyTheme.canvasHeading
                         SavyEditableCardLink(cardTitle: .source(item)) {
                             LeverageDetailView(section: section, item: item)
                         } label: {
                             HomeFeedRowView(
                                 entry: entry,
                                 isPinned: isPinned,
-                                isLeadPinned: index == 0 && isPinned
+                                isLeadPinned: isLeadPinned
                             )
                         }
                         .buttonStyle(.plain)
+                        .overlay(alignment: .topTrailing) {
+                            if section.id == "beliefs" {
+                                SavyPinButton(
+                                    pinned: isPinned,
+                                    cardBackground: cardBg,
+                                    unpinnedOutline: cardFg.opacity(0.72),
+                                    pinnedOutline: cardFg,
+                                    heading: item.title,
+                                    accessibilityID: "homeCarouselPin-\(entry.id)",
+                                    action: {
+                                        let next = !isPinned
+                                        withAnimation(.snappy) {
+                                            _ = connectionStore.setSourcePinned(id: item.id, isPinned: next)
+                                        }
+                                    }
+                                )
+                                .padding(.top, 6)
+                                .padding(.trailing, 6)
+                            }
+                        }
                         .accessibilityIdentifier("greatestLeverageEntry")
 
                     }
@@ -737,46 +820,49 @@ struct EditorialHomeView: View {
     private static func homeBandCardColors(for index: Int, isPinned: Bool) -> HomeSectionRowPalette {
         if index == 0 {
             return HomeSectionRowPalette(
-                bg: Brand.darkRed,
+                bg: SavyTheme.adaptive(dark: 0x820E28, light: 0xB00124),
                 fg: .white,
                 accent: .white,
-                pillBackground: Color(hex: 0x8E011C),
-                pillText: Color(hex: 0xF0D9DC),
+                pillBackground: SavyTheme.adaptive(dark: 0x670A1F, light: 0x8E011C),
+                pillText: SavyTheme.adaptive(dark: 0xE6CFD4, light: 0xF0D9DC),
                 divider: .white.opacity(0.22),
-                nestedBg: Color(hex: 0x7A0119),
-                nestedBorder: .white.opacity(0.14),
+                nestedBg: SavyTheme.adaptive(dark: 0x5E081C, light: 0x7A0119),
+                nestedBorder: SavyTheme.adaptive(dark: 0xA12642, light: 0xFFFFFF, darkAlpha: 0.75, lightAlpha: 0.14),
                 nestedFg: .white,
                 pinIconColor: .white.opacity(0.88),
-                isDarkSurface: true
+                isDarkSurface: true,
+                adaptsNestedToDark: true
             )
         }
         if isPinned {
             return HomeSectionRowPalette(
-                bg: .white,
-                fg: SavyTheme.deepNavy,
-                accent: SavyTheme.crimson,
-                pillBackground: Color(hex: 0xEBEBEB),
-                pillText: Color(hex: 0x6E6E6E),
-                divider: SavyTheme.deepNavy.opacity(0.12),
-                nestedBg: Color(hex: 0xDFDBD3),
-                nestedBorder: .white.opacity(0.16),
-                nestedFg: SavyTheme.deepNavy,
-                pinIconColor: Brand.darkRed,
-                isDarkSurface: false
+                bg: SavyTheme.adaptive(dark: 0x132740, light: 0xFFFFFF),
+                fg: SavyTheme.adaptive(dark: 0xEEEAE2, light: 0x08172D),
+                accent: SavyTheme.accent,
+                pillBackground: SavyTheme.adaptive(dark: 0x1E3756, light: 0xEBEBEB),
+                pillText: SavyTheme.adaptive(dark: 0xB4AFA4, light: 0x6E6E6E),
+                divider: SavyTheme.adaptive(dark: 0x2C4363, light: 0x08172D, darkAlpha: 1, lightAlpha: 0.12),
+                nestedBg: SavyTheme.adaptive(dark: 0x1D3554, light: 0xDFDBD3),
+                nestedBorder: SavyTheme.adaptive(dark: 0x2C4363, light: 0xFFFFFF, darkAlpha: 1, lightAlpha: 0.16),
+                nestedFg: SavyTheme.adaptive(dark: 0xEEEAE2, light: 0x08172D),
+                pinIconColor: SavyTheme.adaptive(dark: 0xE94865, light: 0xB00124),
+                isDarkSurface: false,
+                adaptsNestedToDark: true
             )
         }
         return HomeSectionRowPalette(
-            bg: SavyTheme.bottomNavTan,
+            bg: SavyTheme.adaptive(dark: 0xC2A887, light: 0xCCB394),
             fg: SavyTheme.deepNavy,
-            accent: SavyTheme.crimson,
-            pillBackground: Color(hex: 0xB89F7F),
-            pillText: Color(hex: 0x3D3731),
+            accent: SavyTheme.adaptive(dark: 0x820E28, light: 0xE60E44),
+            pillBackground: SavyTheme.adaptive(dark: 0xB09675, light: 0xB89F7F),
+            pillText: SavyTheme.adaptive(dark: 0x2B2723, light: 0x3D3731),
             divider: SavyTheme.deepNavy.opacity(0.16),
-            nestedBg: Color(hex: 0xA98F6E),
+            nestedBg: SavyTheme.adaptive(dark: 0x9E8565, light: 0xA98F6E),
             nestedBorder: .white.opacity(0.14),
             nestedFg: SavyTheme.deepNavy,
             pinIconColor: SavyTheme.deepNavy.opacity(0.6),
-            isDarkSurface: false
+            isDarkSurface: false,
+            adaptsNestedToDark: false
         )
     }
 
@@ -843,9 +929,16 @@ private struct HomeFeedRowView: View {
     let isPinned: Bool
     var isLeadPinned: Bool = false
 
-    private var cardBg: Color { isLeadPinned ? Brand.darkRed : Brand.card }
-    private var cardFg: Color { isLeadPinned ? .white : SavyTheme.deepNavy }
-    private var cardAccent: Color { isLeadPinned ? .white : Brand.crimson }
+    private var cardBg: Color {
+        isLeadPinned ? SavyTheme.adaptive(dark: 0x820E28, light: 0xB00124) : Brand.card
+    }
+    private var cardFg: Color { isLeadPinned ? .white : SavyTheme.canvasHeading }
+    private var cardAccent: Color { isLeadPinned ? .white : SavyTheme.accent }
+    private var cardBorder: Color {
+        isLeadPinned
+            ? SavyTheme.adaptive(dark: 0xA12642, light: 0xFFFFFF, darkAlpha: 1, lightAlpha: 0.08)
+            : SavyTheme.adaptive(dark: 0x2C4363, light: 0xFFFFFF, darkAlpha: 1, lightAlpha: 0.08)
+    }
     private var pillStyle: SavyCarouselPillStyle { isLeadPinned ? .darkRed : .cream }
 
     var body: some View {
@@ -857,6 +950,7 @@ private struct HomeFeedRowView: View {
                     bg: cardBg,
                     fg: cardFg,
                     accent: cardAccent,
+                    border: cardBorder,
                     title: entry.title,
                     detail: isPinned ? .full : .minimal,
                     showsSchedule: false,
@@ -876,6 +970,7 @@ private struct HomeFeedRowView: View {
                     secondaryText: "",
                     detail: isPinned ? .full : .minimal,
                     isCompact: !isPinned,
+                    border: cardBorder,
                     expandsContent: isPinned,
                     previewHeight: isPinned ? RootHomeLayout.carouselCardHeight : nil,
                     carouselDetails: [],
@@ -1067,6 +1162,7 @@ private struct HomeSectionRowPalette {
     let nestedFg: Color
     let pinIconColor: Color
     let isDarkSurface: Bool
+    let adaptsNestedToDark: Bool
 }
 
 private enum HomeConnectionItem: Identifiable {
@@ -1278,7 +1374,16 @@ private struct HomeSectionSplitRow: View {
             onMoveUp: onMoveUp,
             onMoveDown: onMoveDown,
             gestureAccessibilityIdentifier: "homeReorder-\(card.sectionID)",
-            cardTitle: .home(card)
+            cardTitle: .home(card),
+            pinControl: SavyPinConfig(
+                pinned: isPinned,
+                cardBackground: colors.bg,
+                unpinnedOutline: colors.fg.opacity(0.72),
+                pinnedOutline: colors.fg,
+                heading: card.title,
+                accessibilityID: "homeSectionPin-\(card.sectionID)",
+                action: onTogglePin
+            )
         ) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top, spacing: 8) {
@@ -1294,15 +1399,8 @@ private struct HomeSectionSplitRow: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                     Spacer(minLength: 4)
-
-                    if isPinned {
-                        Image(systemName: "pin.fill")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(colors.pinIconColor)
-                            .padding(.top, 5)
-                            .accessibilityHidden(true)
-                    }
                 }
+                .padding(.trailing, 28)
 
                 Rectangle()
                     .fill(colors.accent)
@@ -1657,13 +1755,18 @@ private struct SavyOntologyNetworkPreview: View {
         let kind: Kind
     }
 
+    @Environment(\.colorScheme) private var colorScheme
     let colors: HomeSectionRowPalette
     let onOpenSection: () -> Void
     @State private var selectedNodeID: String?
 
-    private var riseTogether: Color { colors.isDarkSurface ? Color(hex: 0x9CD1B0) : Color(hex: 0x2D5A3F) }
-    private var tradeOff: Color { colors.isDarkSurface ? Color(hex: 0xDFC4A6) : Color(hex: 0x6E5539) }
-    private var predicts: Color { colors.isDarkSurface ? Color(hex: 0xF5B3B3) : Color(hex: 0x8C2A2A) }
+    private var usesDarkNestedPalette: Bool {
+        colors.isDarkSurface || (colors.adaptsNestedToDark && colorScheme == .dark)
+    }
+
+    private var riseTogether: Color { usesDarkNestedPalette ? Color(hex: 0x9CD1B0) : Color(hex: 0x2D5A3F) }
+    private var tradeOff: Color { usesDarkNestedPalette ? Color(hex: 0xDFC4A6) : Color(hex: 0x6E5539) }
+    private var predicts: Color { usesDarkNestedPalette ? Color(hex: 0xF5B3B3) : Color(hex: 0x8C2A2A) }
 
     private static let nodes: [Node] = [
         Node(id: "purchase", label: "Purchase", iconName: "OntologyIcon-purchase", nx: 0.14, ny: 0.25, size: 22),
@@ -1802,7 +1905,7 @@ private struct SavyOntologyNetworkPreview: View {
             .resizable()
             .scaledToFit()
             .frame(width: node.size, height: node.size)
-        if colors.isDarkSurface {
+        if usesDarkNestedPalette {
             base.colorInvert()
         } else {
             base
@@ -2101,6 +2204,12 @@ private struct LeverageSectionView: View {
                     ToolbarItem(placement: .topBarLeading) { postsBackButton }
                 }
             }
+            if #available(iOS 26.0, *) {
+                ToolbarItem(placement: .topBarTrailing) { SavyAppearanceToggleButton(style: .toolbar) }
+                    .sharedBackgroundVisibility(.hidden)
+            } else {
+                ToolbarItem(placement: .topBarTrailing) { SavyAppearanceToggleButton(style: .toolbar) }
+            }
         }
         .savyMacNavigationBar()
     }
@@ -2109,7 +2218,7 @@ private struct LeverageSectionView: View {
         Button { dismiss() } label: {
             Image(systemName: "chevron.left")
                 .font(.system(size: 15, weight: .regular))
-                .foregroundStyle(SavyTheme.crimson)
+                .foregroundStyle(SavyTheme.accent)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -2126,13 +2235,14 @@ private struct LeverageItemRow: View {
 
     var body: some View {
         SavyBandCard(
-            bg: isBeliefs ? SavyTheme.beliefCard : .white,
-            fg: isBeliefs ? SavyTheme.crimson : SavyTheme.ink,
-            accent: SavyTheme.crimson,
+            bg: isBeliefs ? SavyTheme.beliefCard : SavyTheme.cardSurface,
+            fg: isBeliefs ? SavyTheme.accent : SavyTheme.ink,
+            accent: SavyTheme.accent,
             title: item.title,
             signalText: "",
             secondaryText: "",
             isCompact: true,
+            border: SavyTheme.surfaceBorder,
             typeLabel: isBeliefs || item.kicker.isEmpty ? nil : SavyCardTypeLabel(text: item.kicker.uppercased()),
             cardTitle: .source(item)
         )
@@ -2176,7 +2286,15 @@ struct LeverageDetailView: View {
         .toolbarBackground(SavyTheme.pageBackground, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
-        .tint(SavyTheme.crimson)
+        .tint(SavyTheme.accent)
+        .toolbar {
+            if #available(iOS 26.0, *) {
+                ToolbarItem(placement: .topBarTrailing) { SavyAppearanceToggleButton(style: .toolbar) }
+                    .sharedBackgroundVisibility(.hidden)
+            } else {
+                ToolbarItem(placement: .topBarTrailing) { SavyAppearanceToggleButton(style: .toolbar) }
+            }
+        }
         .savyMacNavigationBar(title: section.title)
         .task(id: item.id) {
             guard showsGraphTrace else {
@@ -2192,12 +2310,12 @@ struct LeverageDetailView: View {
         Text(beliefHeroText)
             .font(SavyTheme.beliefSerif(30))
             .lineSpacing(8)
-            .foregroundStyle(SavyTheme.deepNavy)
+            .foregroundStyle(SavyTheme.canvasHeading)
             .fixedSize(horizontal: false, vertical: true)
 
         if let graphTrace {
             Rectangle()
-                .fill(SavyTheme.crimson)
+                .fill(SavyTheme.accent)
                 .frame(height: 2)
                 .padding(.top, 32)
                 .padding(.bottom, 28)
@@ -2212,12 +2330,12 @@ struct LeverageDetailView: View {
             Text(item.kicker)
                 .font(.system(size: 12, weight: .bold))
                 .tracking(2)
-                .foregroundStyle(SavyTheme.crimson)
+                .foregroundStyle(SavyTheme.accent)
 
             Text(beliefHeroText)
                 .font(SavyTheme.beliefSerif(30))
                 .lineSpacing(8)
-                .foregroundStyle(SavyTheme.deepNavy)
+                .foregroundStyle(SavyTheme.canvasHeading)
                 .fixedSize(horizontal: false, vertical: true)
 
             legacyDetailBody
@@ -2230,17 +2348,17 @@ struct LeverageDetailView: View {
             Text(item.summary)
                 .font(.system(size: 19, weight: .regular, design: .serif))
                 .lineSpacing(5)
-                .foregroundStyle(SavyTheme.deepNavy.opacity(0.72))
+                .foregroundStyle(SavyTheme.secondaryText)
         }
 
         if !item.body.isEmpty, item.body != item.title {
-            Rectangle().fill(SavyTheme.deepNavy.opacity(0.2)).frame(height: 1)
+            Rectangle().fill(SavyTheme.surfaceBorder).frame(height: 1)
                 .padding(.vertical, 4)
 
             Text(item.body)
                 .font(.system(size: 18, weight: .regular, design: .serif))
                 .lineSpacing(7)
-                .foregroundStyle(SavyTheme.deepNavy)
+                .foregroundStyle(SavyTheme.canvasHeading)
         }
     }
 
@@ -2250,7 +2368,7 @@ struct LeverageDetailView: View {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Pathway")
                     .font(SavyTheme.beliefSerif(42))
-                    .foregroundStyle(SavyTheme.deepNavy)
+                    .foregroundStyle(SavyTheme.canvasHeading)
 
                 ForEach(trace.triplePaths, id: \.axiomIri) { path in
                     pathwayCard(path)
@@ -2398,24 +2516,47 @@ struct NativeCapability: Identifiable {
 }
 
 enum SavyTheme {
+    static func adaptive(
+        dark: UInt32,
+        light: UInt32,
+        darkAlpha: CGFloat = 1,
+        lightAlpha: CGFloat = 1
+    ) -> Color {
+        Color(uiColor: UIColor { trait in
+            let isDark = trait.userInterfaceStyle == .dark
+            let hex = isDark ? dark : light
+            let alpha = isDark ? darkAlpha : lightAlpha
+            return UIColor(
+                red: CGFloat((hex >> 16) & 0xFF) / 255,
+                green: CGFloat((hex >> 8) & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255,
+                alpha: alpha
+            )
+        })
+    }
+
     // Shared navy for page headers, their overscroll backdrops, and navigation bands.
     static let pageBackground = deepNavy
-    static let contentBackground = Color.white
-    static let headerDivider = Color.white
+    static let contentBackground = adaptive(dark: 0x08172D, light: 0xFFFFFF)
+    static let cardSurface = adaptive(dark: 0x132740, light: 0xFFFFFF)
+    static let headerDivider = adaptive(dark: 0xE2D4B9, light: 0xFFFFFF, darkAlpha: 0.45, lightAlpha: 1)
     static let deepNavy = Color(red: 8 / 255, green: 23 / 255, blue: 45 / 255)
     static let crimson = Color(red: 230 / 255, green: 14 / 255, blue: 68 / 255)
+    static let accent = adaptive(dark: 0xE94865, light: 0xE60E44)
     static let green = Color(red: 42 / 255, green: 184 / 255, blue: 96 / 255)
-    static let paper = Color(red: 248 / 255, green: 244 / 255, blue: 237 / 255)
-    static let paperAccent = Color(red: 239 / 255, green: 235 / 255, blue: 228 / 255)
-    static let beliefCard = Color(red: 0.96, green: 0.94, blue: 0.90)
-    static let connectionBand = Color(red: 0.93, green: 0.90, blue: 0.85)
-    static let sectionBand = Color(red: 244 / 255, green: 239 / 255, blue: 231 / 255)
-    static let pinnedEntry = Color(red: 217 / 255, green: 217 / 255, blue: 217 / 255)
-    static let ink = Color.black
+    static let paper = adaptive(dark: 0x132740, light: 0xF8F4ED)
+    static let paperAccent = adaptive(dark: 0x1D3554, light: 0xEFEBE4)
+    static let beliefCard = adaptive(dark: 0x132740, light: 0xF5F0E6)
+    static let connectionBand = adaptive(dark: 0x132740, light: 0xEDE6D9)
+    static let sectionBand = adaptive(dark: 0x132740, light: 0xF4EFE7)
+    static let pinnedEntry = adaptive(dark: 0x132740, light: 0xD9D9D9)
+    static let ink = adaptive(dark: 0xEEEAE2, light: 0x000000)
+    static let canvasHeading = adaptive(dark: 0xEEEAE2, light: 0x08172D)
     static let bottomNavTan = Color(red: 0.80, green: 0.70, blue: 0.58)
     static let sandyBrown = Brand.tan
-    static let secondaryText = Color.black.opacity(0.62)
-    static let tertiaryText = Color.black.opacity(0.45)
+    static let secondaryText = adaptive(dark: 0xB4AFA4, light: 0x000000, darkAlpha: 1, lightAlpha: 0.62)
+    static let tertiaryText = adaptive(dark: 0x8392A6, light: 0x000000, darkAlpha: 1, lightAlpha: 0.45)
+    static let surfaceBorder = adaptive(dark: 0x2C4363, light: 0x08172D, darkAlpha: 1, lightAlpha: 0.08)
 
     /// Editorial serif — bold by default, matching Notorious Recall's `Brand.serif`.
     static func displaySerif(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {

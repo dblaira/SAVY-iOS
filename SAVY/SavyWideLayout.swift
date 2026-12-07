@@ -95,6 +95,7 @@ private struct SavyMacNavigationBar: View {
                     .accessibilityAddTraits(.isHeader)
             }
             Spacer(minLength: 0)
+            SavyAppearanceToggleButton(style: .toolbar)
         }
         .padding(.horizontal, 8)
         .frame(height: 44)

@@ -142,6 +142,59 @@ enum SavyFabMenuMotion {
     static let close = Animation.spring(response: 0.3, dampingFraction: 0.8)
 }
 
+enum SavyAppearanceToggleStyle {
+    case onDarkHero
+    case toolbar
+}
+
+struct SavyAppearanceToggleButton: View {
+    var style: SavyAppearanceToggleStyle = .onDarkHero
+    @AppStorage("appearance") private var appearance = "light"
+
+    private var isDark: Bool { appearance == "dark" }
+
+    var body: some View {
+        Button {
+            SavyHapticFeedback.selection()
+            withAnimation(.easeInOut(duration: 0.22)) {
+                appearance = isDark ? "light" : "dark"
+            }
+        } label: {
+            switch style {
+            case .onDarkHero:
+                Image(systemName: isDark ? "sun.max" : "moon")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.84))
+                    .frame(
+                        width: RootHomeLayout.accountMenuButtonSize,
+                        height: RootHomeLayout.accountMenuButtonSize
+                    )
+                    .background(.white.opacity(0.08), in: Circle())
+                    .overlay(
+                        Circle()
+                            .stroke(.white.opacity(0.12), lineWidth: 1)
+                    )
+            case .toolbar:
+                Image(systemName: isDark ? "sun.max" : "moon")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.88))
+                    .frame(width: 32, height: 32)
+                    .background(.white.opacity(0.10), in: Circle())
+                    .overlay(
+                        Circle()
+                            .stroke(.white.opacity(0.14), lineWidth: 1)
+                    )
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isDark ? "Light mode" : "Dark mode")
+        .accessibilityValue(isDark ? "Dark" : "Light")
+        .accessibilityIdentifier("appearanceToggle")
+    }
+}
+
 enum SavyAccountMenuAppearance {
     case onDarkHero
     case onWhiteHeader
@@ -218,14 +271,18 @@ struct SavyAccountMenuButton: View {
 }
 
 struct SavyBottomNavigationBar: View {
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var navigationState: SavyNavigationState
     let onSelectCaptureKind: (MetadataEntryKind) -> Void
 
     @State private var draggingFab = false
     @State private var menuWasOpenAtStart = false
 
-    private let barBackground = SavyTheme.bottomNavTan
-    private let inactiveColor = Color(red: 0.34, green: 0.27, blue: 0.21).opacity(0.68)
+    private var isDark: Bool { colorScheme == .dark }
+    private var barBackground: Color { isDark ? .black : SavyTheme.bottomNavTan }
+    private var inactiveColor: Color {
+        isDark ? Color(hex: 0x9BA5B4) : Color(red: 0.34, green: 0.27, blue: 0.21).opacity(0.68)
+    }
     private let navyTopBandHeight: CGFloat = 24
     private var topBandColor: Color {
         navigationState.activeSection == .now ? SavyTheme.deepNavy : SavyTheme.pageBackground
@@ -238,6 +295,14 @@ struct SavyBottomNavigationBar: View {
 
             ZStack(alignment: .top) {
                 barBackground
+                    .overlay(alignment: .top) {
+                        if isDark {
+                            Rectangle()
+                                .fill(Color(hex: 0x2C4363).opacity(0.55))
+                                .frame(height: 1)
+                                .allowsHitTesting(false)
+                        }
+                    }
 
                 HStack(alignment: .center, spacing: 0) {
                     ForEach(SavyNavigationSection.leadingSections) { section in
@@ -291,6 +356,10 @@ struct SavyBottomNavigationBar: View {
                 height: RootHomeLayout.floatingCaptureSize
             )
             .background(RootHomeLayout.floatingCaptureBackground, in: Circle())
+            .overlay(
+                Circle()
+                    .stroke(.white.opacity(isDark ? 0.14 : 0), lineWidth: 1)
+            )
             .shadow(color: .black.opacity(0.3), radius: 12, y: 6)
             .contentShape(Circle())
             .gesture(
@@ -359,13 +428,15 @@ struct SavyBottomNavigationBar: View {
                         height: RootHomeLayout.radialMenuButtonSize
                     )
                     .background(
-                        isHighlighted ? SavyTheme.crimson : Brand.nearBlack,
+                        isHighlighted ? SavyTheme.crimson : (isDark ? Color(hex: 0x132740) : Brand.nearBlack),
                         in: Circle()
                     )
                     .overlay(
                         Circle()
                             .stroke(
-                                .white.opacity(isHighlighted ? 0.9 : 0.15),
+                                isDark
+                                    ? (isHighlighted ? Color.white.opacity(0.9) : Color(hex: 0x3E5C82))
+                                    : Color.white.opacity(isHighlighted ? 0.9 : 0.15),
                                 lineWidth: 1.5
                             )
                     )
@@ -373,7 +444,7 @@ struct SavyBottomNavigationBar: View {
 
                 Text(kind.menuTitle)
                     .font(.system(size: RootHomeLayout.radialMenuLabelSize, weight: .heavy))
-                    .foregroundStyle(SavyTheme.crimson)
+                    .foregroundStyle(isDark ? Color(hex: 0xEEEAE2) : SavyTheme.crimson)
             }
             .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
         }
@@ -423,11 +494,106 @@ struct SavyBottomNavigationBar: View {
             .padding(.top, RootHomeLayout.bottomNavigationTopPadding)
             .padding(.bottom, RootHomeLayout.bottomNavigationBottomPadding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .foregroundStyle(isActive ? SavyTheme.crimson : inactiveColor)
+            .foregroundStyle(isActive ? SavyTheme.accent : inactiveColor)
             .contentShape(Rectangle())
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .buttonStyle(.plain)
         .accessibilityLabel(section.title)
+    }
+}
+
+struct SavyPinConfig {
+    let pinned: Bool
+    let cardBackground: Color
+    let unpinnedOutline: Color
+    let pinnedOutline: Color
+    let heading: String
+    let accessibilityID: String
+    let action: () -> Void
+}
+
+/// Exact Think Bigger pushpin button & spring animation for both unpinned and pinned states.
+struct SavyPinButton: View {
+    let pinned: Bool
+    let cardBackground: Color
+    let unpinnedOutline: Color
+    let pinnedOutline: Color
+    let heading: String
+    let accessibilityID: String
+    let action: () -> Void
+
+    private static let pinnedHandleRed = Color(red: 0.90, green: 0.24, blue: 0.20)
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                SavyPushpinNeedleShape()
+                    .fill(pinned ? pinnedOutline.opacity(0.68) : cardBackground)
+                if !pinned {
+                    SavyPushpinNeedleShape()
+                        .stroke(
+                            unpinnedOutline.opacity(0.82),
+                            style: StrokeStyle(lineWidth: 1.15, lineCap: .round, lineJoin: .round)
+                        )
+                }
+                SavyPushpinHandleShape()
+                    .fill(pinned ? Self.pinnedHandleRed : cardBackground)
+                if !pinned {
+                    SavyPushpinHandleShape()
+                        .stroke(
+                            unpinnedOutline.opacity(0.82),
+                            style: StrokeStyle(lineWidth: 1.2, lineCap: .round, lineJoin: .round)
+                        )
+                }
+            }
+            .frame(width: 15, height: 17)
+            .rotationEffect(.degrees(pinned ? 0 : 38), anchor: UnitPoint(x: 0.5, y: 0.85))
+            .scaleEffect(pinned ? 1.05 : 1.0)
+            .animation(.spring(response: 0.30, dampingFraction: 0.58), value: pinned)
+            .frame(width: 32, height: 32)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(pinned ? "Unpin " + heading : "Pin " + heading)
+        .accessibilityValue(pinned ? "Pinned" : "Unpinned")
+        .accessibilityIdentifier(accessibilityID)
+        .help(pinned ? "Unpin" : "Pin")
+    }
+}
+
+private struct SavyPushpinHandleShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width
+        let h = rect.height
+        var path = Path()
+        path.move(to: CGPoint(x: w * 0.28, y: h * 0.06))
+        path.addLine(to: CGPoint(x: w * 0.72, y: h * 0.06))
+        path.addQuadCurve(to: CGPoint(x: w * 0.78, y: h * 0.13), control: CGPoint(x: w * 0.78, y: h * 0.06))
+        path.addQuadCurve(to: CGPoint(x: w * 0.67, y: h * 0.21), control: CGPoint(x: w * 0.78, y: h * 0.21))
+        path.addLine(to: CGPoint(x: w * 0.65, y: h * 0.43))
+        path.addQuadCurve(to: CGPoint(x: w * 0.84, y: h * 0.55), control: CGPoint(x: w * 0.82, y: h * 0.47))
+        path.addQuadCurve(to: CGPoint(x: w * 0.79, y: h * 0.62), control: CGPoint(x: w * 0.85, y: h * 0.62))
+        path.addLine(to: CGPoint(x: w * 0.21, y: h * 0.62))
+        path.addQuadCurve(to: CGPoint(x: w * 0.16, y: h * 0.55), control: CGPoint(x: w * 0.15, y: h * 0.62))
+        path.addQuadCurve(to: CGPoint(x: w * 0.35, y: h * 0.43), control: CGPoint(x: w * 0.18, y: h * 0.47))
+        path.addLine(to: CGPoint(x: w * 0.33, y: h * 0.21))
+        path.addQuadCurve(to: CGPoint(x: w * 0.22, y: h * 0.13), control: CGPoint(x: w * 0.22, y: h * 0.21))
+        path.addQuadCurve(to: CGPoint(x: w * 0.28, y: h * 0.06), control: CGPoint(x: w * 0.22, y: h * 0.06))
+        path.closeSubpath()
+        return path
+    }
+}
+
+private struct SavyPushpinNeedleShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width
+        let h = rect.height
+        var path = Path()
+        path.move(to: CGPoint(x: w * 0.44, y: h * 0.62))
+        path.addLine(to: CGPoint(x: w * 0.56, y: h * 0.62))
+        path.addLine(to: CGPoint(x: w * 0.50, y: h * 0.96))
+        path.closeSubpath()
+        return path
     }
 }

@@ -7,6 +7,7 @@ import MessageUI
 /// The entry form. One shared Action-style capture flow for Reminder, Action, and Event entries:
 /// the top selector changes where the saved item lands, while the field order stays identical.
 struct ReminderFormView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
     /// Mac only: knows whether this form has left the screen. See `closeOnTheMac()`.
     @State private var closeWatch = SavyFormCloseWatch()
@@ -112,9 +113,11 @@ struct ReminderFormView: View {
             // Header mirrors the Title as you type — the type name until the first character, then
             // the live title at full size. Compact icon buttons leave it more room.
             .savyPageTitle(r.title.trimmingCharacters(in: .whitespaces).isEmpty ? entryLabel : r.title,
-                           color: SavyTheme.deepNavy)
+                           color: SavyTheme.canvasHeading)
             .sheet(isPresented: $showsAIHistory) {
                 AIHistoryView(entry: $r, form: shareContent.entireForm)
+                    .preferredColorScheme(colorScheme)
+                    .environment(\.colorScheme, colorScheme)
             }
             // Replies finish outside this view; take them whenever they land, including after relaunch.
             .onAppear { takeFinishedReplies() }
@@ -124,7 +127,7 @@ struct ReminderFormView: View {
                     Button { cancel() } label: {
                         Image(systemName: "xmark.circle").font(.system(size: 22))
                     }
-                    .tint(.black)
+                    .tint(SavyTheme.ink)
                     .accessibilityLabel("Cancel")
                     .disabled(isSaving)
                 }
@@ -136,9 +139,8 @@ struct ReminderFormView: View {
                     .disabled(isSaving)
                 }
             }
-            .toolbarBackground(Color.white, for: .navigationBar)
+            .toolbarBackground(SavyTheme.contentBackground, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.light, for: .navigationBar)
             .onChange(of: photoItem) { _, item in loadPhoto(item) }
             .onChange(of: recoveryContents) { _, _ in saveRecoveryDraft(force: true) }
             .onChange(of: scenePhase) { _, phase in
@@ -165,6 +167,8 @@ struct ReminderFormView: View {
                 r.deferDate = nil
                 r.repeatRule = .none
             })
+            .preferredColorScheme(colorScheme)
+            .environment(\.colorScheme, colorScheme)
         }
         .sheet(item: $invitationEntry, onDismiss: { dismiss() }) { entry in
             ScheduleInvitationComposer(reminder: entry, organizerEmail: entry.schedule?.organizerEmail ?? "") { _, error in
@@ -175,7 +179,6 @@ struct ReminderFormView: View {
         .overlay { if showSaved { savedToast } }
         // Keep Connection writing onscreen until Save succeeds or the user chooses Cancel.
         .interactiveDismissDisabled(isSaving || (!committed && (initialEntry.schedule != nil || (hasContent && (connectionMode || r.schedule != nil)))))
-        .preferredColorScheme(.light)
         .savyMacFormSheet()
         #if targetEnvironment(macCatalyst)
         .overlayPreferenceValue(MacMenuAnchorKey.self) { menus in
@@ -210,10 +213,10 @@ struct ReminderFormView: View {
             VStack(spacing: 12) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 46)).foregroundStyle(Brand.crimson)
-                Text(connectionMode ? "Saved" : "Harnessed!").font(Brand.serif(30)).foregroundStyle(.black)
+                Text(connectionMode ? "Saved" : "Harnessed!").font(Brand.serif(30)).foregroundStyle(SavyTheme.ink)
             }
             .padding(.horizontal, 40).padding(.vertical, 30)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 22))
+            .background(SavyTheme.cardSurface, in: RoundedRectangle(cornerRadius: 22))
             .shadow(color: .black.opacity(0.2), radius: 28, y: 12)
         }
         .transition(.opacity)
@@ -305,7 +308,7 @@ struct ReminderFormView: View {
             Button { showsSchedule = true } label: {
                 HStack(spacing: 12) {
                     Label("Date", systemImage: "calendar")
-                        .foregroundStyle(.black)
+                        .foregroundStyle(SavyTheme.ink)
                     Spacer()
                     Text(r.whenLabel ?? "Choose a date")
                         .foregroundStyle(Brand.crimson)
@@ -445,7 +448,7 @@ struct ReminderFormView: View {
                 HStack {
                     Label {
                         Text(title)
-                            .foregroundStyle(isAction ? Brand.crimson : .black)
+                            .foregroundStyle(isAction ? Brand.crimson : SavyTheme.ink)
                     } icon: {
                         Image(systemName: leadingSymbol)
                             .foregroundStyle(Brand.crimson)
@@ -512,7 +515,7 @@ struct ReminderFormView: View {
                                         .fixedSize(horizontal: false, vertical: true)
                                     Spacer(minLength: 0)
                                 }
-                                .foregroundStyle(.black)
+                                .foregroundStyle(SavyTheme.ink)
                                 .frame(maxWidth: .infinity, minHeight: 38 * menuScale, alignment: .leading)
                                 .padding(.horizontal, 16 * menuScale)
                                 .background(keyboardChoice == option.id ? Brand.crimson.opacity(0.09) : .clear)
@@ -553,11 +556,11 @@ struct ReminderFormView: View {
                 )
                 .allowsHitTesting(false)
             }
-            .background { Brand.card.opacity(0.65).background(.white) }
+            .background { Brand.card.opacity(0.65).background(SavyTheme.cardSurface) }
             .clipShape(RoundedRectangle(cornerRadius: 32 * menuScale))
             .overlay {
                 RoundedRectangle(cornerRadius: 32 * menuScale)
-                    .strokeBorder(.black.opacity(0.12), lineWidth: 0.5)
+                    .strokeBorder(SavyTheme.surfaceBorder, lineWidth: 0.5)
                     .allowsHitTesting(false)
             }
             .accessibilityIdentifier("\(identifier)Choices")
@@ -748,7 +751,7 @@ struct ReminderFormView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(prompt.isEmpty ? "?" : prompt)
                             .font(Self.questionFont)
-                            .foregroundStyle(.black)
+                            .foregroundStyle(SavyTheme.ink)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
@@ -885,7 +888,7 @@ struct ReminderFormView: View {
                 Button { showsAIHistory = true } label: {
                     HStack(spacing: 12) {
                         Label("History", systemImage: "clock")
-                            .foregroundStyle(.black)
+                            .foregroundStyle(SavyTheme.ink)
                         Spacer()
                         Text(Self.exchangeCount(r.aiExchanges?.count ?? 0))
                             .foregroundStyle(Brand.crimson)
@@ -1073,7 +1076,7 @@ struct ReminderFormView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(prompt)
                     .font(Self.questionFont)
-                    .foregroundStyle(.black)
+                    .foregroundStyle(SavyTheme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
@@ -1082,7 +1085,7 @@ struct ReminderFormView: View {
                 TextField("", text: text, axis: .vertical)
                     .lineLimit(1...)
                     .textFieldStyle(.plain)
-                    .foregroundStyle(.black)
+                    .foregroundStyle(SavyTheme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(minHeight: PredictiveWritingField.writingFont.lineHeight * 2,
                            alignment: .topLeading)
@@ -1101,7 +1104,7 @@ struct ReminderFormView: View {
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(SavyTheme.deepNavy.opacity(0.72))
+            .foregroundStyle(SavyTheme.secondaryText)
     }
 
     private var delegateTitleBinding: Binding<String> {
@@ -1271,7 +1274,7 @@ struct ReminderFormView: View {
                                 }.foregroundStyle(.secondary)
                             }
                             .padding(.vertical, 5).padding(.horizontal, 10)
-                            .background(Color(white: 0.92)).clipShape(Capsule())
+                            .background(SavyTheme.adaptive(dark: 0x1E3756, light: 0xEBEBEB)).clipShape(Capsule())
                         }
                     }
                 }
@@ -1519,7 +1522,7 @@ private struct PredictiveWritingField: UIViewRepresentable {
         let view = UITextView()
         view.delegate = context.coordinator
         view.backgroundColor = .clear
-        view.textColor = .black
+        view.textColor = UIColor(SavyTheme.ink)
         view.tintColor = UIColor(Brand.crimson)
         view.font = Self.writingFont
         #if targetEnvironment(macCatalyst)
@@ -1544,6 +1547,8 @@ private struct PredictiveWritingField: UIViewRepresentable {
 
     func updateUIView(_ view: UITextView, context: Context) {
         context.coordinator.parent = self
+        view.textColor = UIColor(SavyTheme.ink)
+        view.tintColor = UIColor(Brand.crimson)
         view.accessibilityLabel = label
         view.accessibilityIdentifier = identifier
         // Marked text is the gray continuation. Replacing storage or moving the
@@ -1686,7 +1691,7 @@ struct SaveDiskIcon: View {
     var size: CGFloat = 24
     var body: some View {
         FloppyDisk()
-            .stroke(Color.black, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            .stroke(SavyTheme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }

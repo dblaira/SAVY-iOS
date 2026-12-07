@@ -297,8 +297,8 @@ private struct LockedView: View {
         .background(
             LinearGradient(
                 stops: [
-                    .init(color: Brand.card, location: 0),
-                    .init(color: Brand.card, location: 0.25),
+                    .init(color: Brand.cream, location: 0),
+                    .init(color: Brand.cream, location: 0.25),
                     .init(color: SavyTheme.bottomNavTan, location: 1),
                 ],
                 startPoint: .top,

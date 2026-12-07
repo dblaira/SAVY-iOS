@@ -3,6 +3,7 @@ import SwiftUI
 /// The Stories area of the News Channel page: the STORIES label, a + for a new story, and
 /// Adam's stories as cards. The seeded stories from the site follow below.
 struct NewsChannelStoriesGroup: View {
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var store: StoryStore
     @State private var editing: Story?
     @State private var isComposing = false
@@ -13,7 +14,7 @@ struct NewsChannelStoriesGroup: View {
                 Text("STORIES")
                     .font(.system(size: 12, weight: .bold))
                     .tracking(2.4)
-                    .foregroundStyle(SavyTheme.deepNavy)
+                    .foregroundStyle(SavyTheme.canvasHeading)
                 Spacer()
                 Button {
                     SavyHapticFeedback.primaryImpact()
@@ -22,7 +23,7 @@ struct NewsChannelStoriesGroup: View {
                     Image(systemName: "plus.circle.fill")
                         .font(.system(size: 26, weight: .bold))
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, SavyTheme.crimson)
+                        .foregroundStyle(.white, SavyTheme.accent)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("New story")
@@ -49,11 +50,15 @@ struct NewsChannelStoriesGroup: View {
             StoryFormView(existing: story) { updated in
                 store.save(updated)
             }
+            .preferredColorScheme(colorScheme)
+            .environment(\.colorScheme, colorScheme)
         }
         .sheet(isPresented: $isComposing) {
             StoryFormView(existing: nil) { story in
                 store.save(story)
             }
+            .preferredColorScheme(colorScheme)
+            .environment(\.colorScheme, colorScheme)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("newsChannelStories")
@@ -80,13 +85,14 @@ struct NewsChannelStoryRow: View {
 
     var body: some View {
         SavyBandCard(
-            bg: .white,
+            bg: SavyTheme.cardSurface,
             fg: SavyTheme.ink,
-            accent: SavyTheme.crimson,
+            accent: SavyTheme.accent,
             title: story.trimmedTitle.isEmpty ? "Untitled" : story.trimmedTitle,
             signalText: "",
             secondaryText: "",
             isCompact: true,
+            border: SavyTheme.surfaceBorder,
             titleAccessibilityIdentifier: "storyHeadline-\(story.id.uuidString)",
             typeLabel: SavyCardTypeLabel(text: "STORY · \(story.status.label.uppercased())"),
             cardTitle: .story(story)

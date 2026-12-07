@@ -2,10 +2,11 @@ import SwiftUI
 
 /// Notorious Recall palette + type. Page surfaces are black; entry forms are white.
 enum Brand {
-    static let crimson = Color(red: 0xDC / 255, green: 0x14 / 255, blue: 0x3C / 255)
+    static let crimson = SavyTheme.adaptive(dark: 0xE94865, light: 0xDC143C)
     static let page    = Color(hex: 0x0A1626)              // deep navy page background (was black)
-    static let card    = Color(red: 0xF3 / 255, green: 0xEA / 255, blue: 0xD5 / 255) // entry-form background (cream)
-    static let ink     = Color.black
+    static let cream   = Color(red: 0xF3 / 255, green: 0xEA / 255, blue: 0xD5 / 255)
+    static let card    = SavyTheme.adaptive(dark: 0x132740, light: 0xF3EAD5) // entry-form & carousel background
+    static let ink     = SavyTheme.adaptive(dark: 0xEEEAE2, light: 0x000000)
     static let dim     = Color(white: 0.6)
 
     // Reminders-screen palette (from the Figma "Screen / Reminders" frame).
