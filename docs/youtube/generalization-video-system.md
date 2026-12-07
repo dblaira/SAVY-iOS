@@ -60,8 +60,6 @@ Adam: “when AI uses their labels, it kind of robs me of meaning”
 
 **My dot:** The repeat is also his progress meter. He said he is not “seeing progress in YouTube content.” In tennis the repeat is what showed him progress: “So I could see if they were improving”.
 
-**My dot:** His Nov 14 note landed on himself. Nov 14: “What do I already have that could really reduce the friction? Leverage that doesn't even require buying anything new.” Nov 18: “I actually think that I need to think about what I've already done”. On Nov 14 the answer was the watch. On Nov 18 the answer was the tennis instructor.
-
 **My dot:** The drive is a complete Generalization entry, spoken aloud. The shining example is Blue’s Clues. What makes it attractive is “it's the way things actually work and I tapped into it”. The similarity across unrelated examples is the table above. What almost nobody is doing is in his words: “I can't think of anything like that on YouTube”.
 
 ### What this corrects
@@ -74,9 +72,9 @@ Adam: “when AI uses their labels, it kind of robs me of meaning”
 
 ### It works with or without anyone in the chat
 
-Adam: “they don't even have to participate if they don't want to.” During a live re-viewing he pauses the video and adds context: “you could either sit there passively and just listen to more detail and more context about it”. The format does not wait for an audience.
+Adam, entry 231: “they don't even have to participate if they don't want to. Like it's a live feed, but what I'm doing during the live feed is I'm just pausing it at different times and saying, this is something really interesting.”
 
-Claude’s Nov 19 answer called a missing audience a blocker and tied the live sessions to an Aug 9 note about cutting clips. Both were wrong. Cutting the sessions into clips is the same holding back, and the purpose stays “driving great information home”.
+“you could either sit there passively and just listen to more detail and more context about it, or if it's a live stream, if you're there during that time, you can actually pipe up and ask a question and I can acknowledge it and say, okay, yeah, that has to do with this, that has to do with that.”
 
 ### One platform fact
 
