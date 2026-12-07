@@ -47,7 +47,7 @@ struct StoryFormView: View {
             .scrollContentBackground(.hidden)
             .background(SavyTheme.contentBackground.ignoresSafeArea())
             .tint(Brand.crimson)
-            .savyPageTitle(story.headline, color: SavyTheme.canvasHeading)
+            .savyPageTitle(story.headline, color: SavyTheme.sheetHeaderTitle)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { cancel() } label: {

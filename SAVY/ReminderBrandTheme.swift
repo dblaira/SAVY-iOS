@@ -6,7 +6,7 @@ enum Brand {
     static let page    = Color(hex: 0x0A1626)              // deep navy page background (was black)
     static let cream   = Color(red: 0xF3 / 255, green: 0xEA / 255, blue: 0xD5 / 255)
     static let card    = SavyTheme.adaptive(dark: 0x132740, light: 0xF3EAD5) // entry-form & carousel background
-    static let ink     = SavyTheme.adaptive(dark: 0xEEEAE2, light: 0x000000)
+    static let ink     = SavyTheme.adaptive(dark: 0xC2A887, light: 0x000000)
     static let dim     = Color(white: 0.6)
 
     // Reminders-screen palette (from the Figma "Screen / Reminders" frame).

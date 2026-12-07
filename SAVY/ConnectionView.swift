@@ -164,7 +164,7 @@ struct ConnectionView: View {
     private var connectionHeader: some View {
         Text(section.title)
             .font(SavyTypography.displaySerif(44, weight: .bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(SavyTheme.heroTitle)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, ConnectionLayout.headerHorizontalPadding)

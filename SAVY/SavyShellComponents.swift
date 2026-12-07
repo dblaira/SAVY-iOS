@@ -164,7 +164,7 @@ struct SavyAppearanceToggleButton: View {
             case .onDarkHero:
                 Image(systemName: isDark ? "sun.max" : "moon")
                     .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.84))
+                    .foregroundStyle(isDark ? Color(hex: 0xC2A887).opacity(0.88) : .white.opacity(0.84))
                     .frame(
                         width: RootHomeLayout.accountMenuButtonSize,
                         height: RootHomeLayout.accountMenuButtonSize
@@ -177,7 +177,7 @@ struct SavyAppearanceToggleButton: View {
             case .toolbar:
                 Image(systemName: isDark ? "sun.max" : "moon")
                     .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.88))
+                    .foregroundStyle(isDark ? Color(hex: 0xC2A887).opacity(0.90) : .white.opacity(0.88))
                     .frame(width: 32, height: 32)
                     .background(.white.opacity(0.10), in: Circle())
                     .overlay(
@@ -245,7 +245,7 @@ struct SavyAccountMenuButton: View {
     private var iconColor: Color {
         switch appearance {
         case .onDarkHero:
-            .white.opacity(0.78)
+            SavyTheme.onCrimson.opacity(0.82)
         case .onWhiteHeader:
             SavyTheme.bottomNavTan
         }
@@ -281,7 +281,7 @@ struct SavyBottomNavigationBar: View {
     private var isDark: Bool { colorScheme == .dark }
     private var barBackground: Color { isDark ? .black : SavyTheme.bottomNavTan }
     private var inactiveColor: Color {
-        isDark ? Color(hex: 0x9BA5B4) : Color(red: 0.34, green: 0.27, blue: 0.21).opacity(0.68)
+        isDark ? Color(hex: 0xC2A887).opacity(0.75) : Color(red: 0.34, green: 0.27, blue: 0.21).opacity(0.68)
     }
     private let navyTopBandHeight: CGFloat = 24
     private var topBandColor: Color {
@@ -444,7 +444,7 @@ struct SavyBottomNavigationBar: View {
 
                 Text(kind.menuTitle)
                     .font(.system(size: RootHomeLayout.radialMenuLabelSize, weight: .heavy))
-                    .foregroundStyle(isDark ? Color(hex: 0xEEEAE2) : SavyTheme.crimson)
+                    .foregroundStyle(isDark ? Color(hex: 0xC2A887) : SavyTheme.crimson)
             }
             .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
         }

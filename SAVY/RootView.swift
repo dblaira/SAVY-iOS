@@ -645,7 +645,7 @@ struct EditorialHomeView: View {
         HStack(alignment: .top, spacing: 0) {
             Text("SAVY")
                 .font(SavyTypography.displaySerif(RootHomeLayout.heroWordmarkFontSize, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(SavyTheme.heroTitle)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
 
@@ -684,7 +684,7 @@ struct EditorialHomeView: View {
                     case let .reminder(reminder):
                         let isLeadPinned = index == 0 && reminder.pinned
                         let cardBg = isLeadPinned ? SavyTheme.adaptive(dark: 0x820E28, light: 0xB00124) : Brand.card
-                        let cardFg: Color = isLeadPinned ? .white : SavyTheme.canvasHeading
+                        let cardFg: Color = isLeadPinned ? SavyTheme.onCrimson : SavyTheme.canvasHeading
                         SavyEditableCardButton(cardTitle: .reminder(reminder, title: entry.title), action: {
                             editingReminder = reminder
                         }) {
@@ -719,7 +719,7 @@ struct EditorialHomeView: View {
                         )
                         let isLeadPinned = index == 0 && isPinned
                         let cardBg = isLeadPinned ? SavyTheme.adaptive(dark: 0x820E28, light: 0xB00124) : Brand.card
-                        let cardFg: Color = isLeadPinned ? .white : SavyTheme.canvasHeading
+                        let cardFg: Color = isLeadPinned ? SavyTheme.onCrimson : SavyTheme.canvasHeading
                         SavyEditableCardLink(cardTitle: .source(item)) {
                             LeverageDetailView(section: section, item: item)
                         } label: {
@@ -821,15 +821,15 @@ struct EditorialHomeView: View {
         if index == 0 {
             return HomeSectionRowPalette(
                 bg: SavyTheme.adaptive(dark: 0x820E28, light: 0xB00124),
-                fg: .white,
-                accent: .white,
+                fg: SavyTheme.onCrimson,
+                accent: SavyTheme.onCrimson,
                 pillBackground: SavyTheme.adaptive(dark: 0x670A1F, light: 0x8E011C),
-                pillText: SavyTheme.adaptive(dark: 0xE6CFD4, light: 0xF0D9DC),
-                divider: .white.opacity(0.22),
+                pillText: SavyTheme.adaptive(dark: 0xC2A887, light: 0xF0D9DC, darkAlpha: 0.92, lightAlpha: 1),
+                divider: SavyTheme.onCrimson.opacity(0.22),
                 nestedBg: SavyTheme.adaptive(dark: 0x5E081C, light: 0x7A0119),
                 nestedBorder: SavyTheme.adaptive(dark: 0xA12642, light: 0xFFFFFF, darkAlpha: 0.75, lightAlpha: 0.14),
-                nestedFg: .white,
-                pinIconColor: .white.opacity(0.88),
+                nestedFg: SavyTheme.onCrimson,
+                pinIconColor: SavyTheme.onCrimson.opacity(0.88),
                 isDarkSurface: true,
                 adaptsNestedToDark: true
             )
@@ -837,14 +837,14 @@ struct EditorialHomeView: View {
         if isPinned {
             return HomeSectionRowPalette(
                 bg: SavyTheme.adaptive(dark: 0x132740, light: 0xFFFFFF),
-                fg: SavyTheme.adaptive(dark: 0xEEEAE2, light: 0x08172D),
+                fg: SavyTheme.adaptive(dark: 0xC2A887, light: 0x08172D),
                 accent: SavyTheme.accent,
                 pillBackground: SavyTheme.adaptive(dark: 0x1E3756, light: 0xEBEBEB),
-                pillText: SavyTheme.adaptive(dark: 0xB4AFA4, light: 0x6E6E6E),
+                pillText: SavyTheme.adaptive(dark: 0xC2A887, light: 0x6E6E6E, darkAlpha: 0.80, lightAlpha: 1),
                 divider: SavyTheme.adaptive(dark: 0x2C4363, light: 0x08172D, darkAlpha: 1, lightAlpha: 0.12),
                 nestedBg: SavyTheme.adaptive(dark: 0x1D3554, light: 0xDFDBD3),
                 nestedBorder: SavyTheme.adaptive(dark: 0x2C4363, light: 0xFFFFFF, darkAlpha: 1, lightAlpha: 0.16),
-                nestedFg: SavyTheme.adaptive(dark: 0xEEEAE2, light: 0x08172D),
+                nestedFg: SavyTheme.adaptive(dark: 0xC2A887, light: 0x08172D),
                 pinIconColor: SavyTheme.adaptive(dark: 0xE94865, light: 0xB00124),
                 isDarkSurface: false,
                 adaptsNestedToDark: true
@@ -932,8 +932,8 @@ private struct HomeFeedRowView: View {
     private var cardBg: Color {
         isLeadPinned ? SavyTheme.adaptive(dark: 0x820E28, light: 0xB00124) : Brand.card
     }
-    private var cardFg: Color { isLeadPinned ? .white : SavyTheme.canvasHeading }
-    private var cardAccent: Color { isLeadPinned ? .white : SavyTheme.accent }
+    private var cardFg: Color { isLeadPinned ? SavyTheme.onCrimson : SavyTheme.canvasHeading }
+    private var cardAccent: Color { isLeadPinned ? SavyTheme.onCrimson : SavyTheme.accent }
     private var cardBorder: Color {
         isLeadPinned
             ? SavyTheme.adaptive(dark: 0xA12642, light: 0xFFFFFF, darkAlpha: 1, lightAlpha: 0.08)
@@ -2142,7 +2142,7 @@ private struct LeverageSectionView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     Text(section.title)
                         .font(SavyTypography.displaySerif(44, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(SavyTheme.heroTitle)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 24)
@@ -2550,12 +2550,16 @@ enum SavyTheme {
     static let connectionBand = adaptive(dark: 0x132740, light: 0xEDE6D9)
     static let sectionBand = adaptive(dark: 0x132740, light: 0xF4EFE7)
     static let pinnedEntry = adaptive(dark: 0x132740, light: 0xD9D9D9)
-    static let ink = adaptive(dark: 0xEEEAE2, light: 0x000000)
-    static let canvasHeading = adaptive(dark: 0xEEEAE2, light: 0x08172D)
+    static let heroTitle = adaptive(dark: 0xD92344, light: 0xFFFFFF)
+    static let sheetHeaderTitle = adaptive(dark: 0xD92344, light: 0x08172D)
+    static let darkSand = Color(hex: 0xC2A887)
+    static let onCrimson = adaptive(dark: 0xC2A887, light: 0xFFFFFF)
+    static let ink = adaptive(dark: 0xC2A887, light: 0x000000)
+    static let canvasHeading = adaptive(dark: 0xC2A887, light: 0x08172D)
     static let bottomNavTan = Color(red: 0.80, green: 0.70, blue: 0.58)
     static let sandyBrown = Brand.tan
-    static let secondaryText = adaptive(dark: 0xB4AFA4, light: 0x000000, darkAlpha: 1, lightAlpha: 0.62)
-    static let tertiaryText = adaptive(dark: 0x8392A6, light: 0x000000, darkAlpha: 1, lightAlpha: 0.45)
+    static let secondaryText = adaptive(dark: 0xC2A887, light: 0x000000, darkAlpha: 0.78, lightAlpha: 0.62)
+    static let tertiaryText = adaptive(dark: 0xC2A887, light: 0x000000, darkAlpha: 0.58, lightAlpha: 0.45)
     static let surfaceBorder = adaptive(dark: 0x2C4363, light: 0x08172D, darkAlpha: 1, lightAlpha: 0.08)
 
     /// Editorial serif — bold by default, matching Notorious Recall's `Brand.serif`.

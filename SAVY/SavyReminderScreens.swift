@@ -190,7 +190,7 @@ struct SavyReminderKindTabScreen: View {
     private var hero: some View {
         Text(title)
             .font(SavyTypography.displaySerif(48, weight: .bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(SavyTheme.heroTitle)
             .lineLimit(1)
             .minimumScaleFactor(0.85)
             .padding(.trailing, 108)
@@ -209,7 +209,7 @@ struct SavyReminderKindTabScreen: View {
                     .font(.system(size: 14, weight: .heavy))
                     .foregroundStyle(
                         colorScheme == .dark
-                            ? Color(hex: 0xEEEAE2).opacity(kind == .reminder ? 1 : 0.85)
+                            ? Color(hex: 0xC2A887).opacity(kind == .reminder ? 1 : 0.88)
                             : SavyTheme.deepNavy.opacity(kind == .reminder ? 1 : 0.65)
                     )
             }
@@ -274,7 +274,7 @@ struct SavyReminderKindTabScreen: View {
                             .font(.system(size: 13, weight: .heavy))
                             .textCase(.uppercase)
                             .tracking(1.5)
-                            .foregroundStyle(colorScheme == .dark ? Color(hex: 0xEEEAE2) : SavyTheme.deepNavy)
+                            .foregroundStyle(colorScheme == .dark ? Color(hex: 0xC2A887) : SavyTheme.deepNavy)
                         Text("\(completedItems.count)")
                             .font(.system(size: 12, weight: .heavy))
                             .foregroundStyle(SavyTheme.accent)
@@ -319,10 +319,10 @@ struct SavyReminderKindTabScreen: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(kind == .action ? "No actions yet." : "Nothing yet.")
                 .font(SavyTypography.displaySerif(26, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(SavyTheme.onCrimson)
             Text(kind == .action ? "Tap the bolt and choose Action." : "Tap the bolt and choose Reminder.")
                 .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(.white.opacity(0.55))
+                .foregroundStyle(SavyTheme.onCrimson.opacity(0.65))
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -820,15 +820,15 @@ enum SavyReminderCardAppearance {
         case 0:
             return (
                 SavyTheme.adaptive(dark: 0x132740, light: 0xFFFFFF),
-                SavyTheme.adaptive(dark: 0xEEEAE2, light: 0x08172D),
+                SavyTheme.adaptive(dark: 0xC2A887, light: 0x08172D),
                 SavyTheme.accent,
                 SavyTheme.adaptive(dark: 0x2C4363, light: 0xFFFFFF, darkAlpha: 1, lightAlpha: 0.08)
             )
         case 1:
             return (
                 SavyTheme.adaptive(dark: 0x820E28, light: 0xB00124),
-                .white,
-                .white,
+                SavyTheme.onCrimson,
+                SavyTheme.onCrimson,
                 SavyTheme.adaptive(dark: 0xA12642, light: 0xFFFFFF, darkAlpha: 1, lightAlpha: 0.08)
             )
         default:

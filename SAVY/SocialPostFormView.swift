@@ -60,7 +60,7 @@ struct SocialPostFormView: View {
             .scrollContentBackground(.hidden)
             .background(SavyTheme.contentBackground.ignoresSafeArea())
             .tint(Brand.crimson)
-            .savyPageTitle(post.headline, color: SavyTheme.canvasHeading)
+            .savyPageTitle(post.headline, color: SavyTheme.sheetHeaderTitle)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { cancel() } label: {

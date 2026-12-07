@@ -90,7 +90,7 @@ private struct SavyMacNavigationBar: View {
             if let title {
                 Text(title)
                     .font(SavyTypography.displaySerif(24, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(SavyTheme.heroTitle)
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
             }

@@ -340,16 +340,16 @@ struct NewsChannelPostPalette {
         switch index % 4 {
         case 0:
             bg = SavyTheme.adaptive(dark: 0x132740, light: 0xFFFFFF)
-            fg = SavyTheme.adaptive(dark: 0xEEEAE2, light: 0x08172D)
+            fg = SavyTheme.adaptive(dark: 0xC2A887, light: 0x08172D)
             accent = SavyTheme.accent
             border = SavyTheme.adaptive(dark: 0x2C4363, light: 0xFFFFFF, darkAlpha: 1, lightAlpha: 0.08)
             pin = SavyTheme.accent
         case 1:
             bg = SavyTheme.adaptive(dark: 0x820E28, light: 0xB00124)
-            fg = .white
-            accent = .white
+            fg = SavyTheme.onCrimson
+            accent = SavyTheme.onCrimson
             border = SavyTheme.adaptive(dark: 0xA12642, light: 0xFFFFFF, darkAlpha: 1, lightAlpha: 0.08)
-            pin = .white
+            pin = SavyTheme.onCrimson
         case 2:
             bg = SavyTheme.adaptive(dark: 0xC2A887, light: 0xCCB394)
             fg = SavyTheme.deepNavy
@@ -358,7 +358,7 @@ struct NewsChannelPostPalette {
             pin = SavyTheme.adaptive(dark: 0x820E28, light: 0xE60E44)
         default:
             bg = SavyTheme.adaptive(dark: 0x1D3554, light: 0x08172D)
-            fg = SavyTheme.adaptive(dark: 0xEEEAE2, light: 0xFFFFFF)
+            fg = SavyTheme.adaptive(dark: 0xC2A887, light: 0xFFFFFF)
             accent = SavyTheme.accent
             border = SavyTheme.adaptive(dark: 0x3E5C82, light: 0xCCB394, darkAlpha: 1, lightAlpha: 0.75)
             pin = SavyTheme.bottomNavTan

@@ -55,7 +55,7 @@ struct CalendarView: View {
         VStack(alignment: .leading, spacing: 20) {
             Text("Calendar")
                 .font(SavyTypography.displaySerif(44, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(SavyTheme.heroTitle)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -64,14 +64,14 @@ struct CalendarView: View {
             HStack(alignment: .center, spacing: 10) {
                 Text(month.formatted(.dateTime.month(.wide).year()))
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.84))
+                    .foregroundStyle(SavyTheme.onCrimson.opacity(0.88))
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 Spacer(minLength: 8)
                 Button { goToToday(proxy) } label: {
                     Text("Today")
                         .font(.system(size: 13, weight: .heavy))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(SavyTheme.onCrimson)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
                         .background(Color.white.opacity(0.14))
@@ -92,7 +92,7 @@ struct CalendarView: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(SavyTheme.onCrimson)
                 .frame(width: 34, height: 34)
                 .background(Color.white.opacity(0.12))
                 .clipShape(Circle())
@@ -109,7 +109,7 @@ struct CalendarView: View {
                 ForEach(0..<7, id: \.self) { i in
                     Text(["S", "M", "T", "W", "T", "F", "S"][i])
                         .font(.system(size: 13, weight: .heavy))
-                        .foregroundStyle(isDark ? Color(hex: 0xB4AFA4) : .black.opacity(0.35))
+                        .foregroundStyle(isDark ? Color(hex: 0xC2A887).opacity(0.75) : .black.opacity(0.35))
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -178,7 +178,7 @@ struct CalendarView: View {
         } else {
             Text("\(events.count)")
                 .font(.system(size: 9, weight: .heavy))
-                .foregroundStyle(importance >= 3 ? SavyTheme.accent : (isDark ? Color(hex: 0xB4AFA4) : .black.opacity(0.55)))
+                .foregroundStyle(importance >= 3 ? SavyTheme.accent : (isDark ? Color(hex: 0xC2A887).opacity(0.82) : .black.opacity(0.55)))
                 .frame(height: 9)
         }
     }
@@ -213,10 +213,10 @@ struct CalendarView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(cal.isDateInToday(selected) ? "Today" : selected.formatted(.dateTime.weekday(.wide)))
                 .font(.system(size: 22, weight: .heavy))
-                .foregroundStyle(isDark ? Color(hex: 0xEEEAE2) : SavyTheme.deepNavy)
+                .foregroundStyle(isDark ? Color(hex: 0xC2A887) : SavyTheme.deepNavy)
             Text(selected.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
                 .font(.system(size: 16, weight: .heavy))
-                .foregroundStyle(isDark ? Color(hex: 0xB4AFA4) : SavyTheme.deepNavy.opacity(0.72))
+                .foregroundStyle(isDark ? Color(hex: 0xC2A887).opacity(0.78) : SavyTheme.deepNavy.opacity(0.72))
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -229,7 +229,7 @@ struct CalendarView: View {
             HStack(alignment: .top, spacing: 8) {
                 Text("all-day")
                     .font(.system(size: 13, weight: .heavy))
-                    .foregroundStyle(isDark ? Color(hex: 0xB4AFA4) : SavyTheme.deepNavy.opacity(0.72))
+                    .foregroundStyle(isDark ? Color(hex: 0xC2A887).opacity(0.78) : SavyTheme.deepNavy.opacity(0.72))
                     .frame(width: 52, alignment: .trailing)
                 VStack(spacing: 6) {
                     ForEach(items) { reminder in
@@ -250,7 +250,7 @@ struct CalendarView: View {
                     HStack(alignment: .top, spacing: 8) {
                         Text(Self.hourFmt.string(from: dateAtHour(h)))
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(isDark ? Color(hex: 0xB4AFA4) : SavyTheme.deepNavy.opacity(0.7))
+                            .foregroundStyle(isDark ? Color(hex: 0xC2A887).opacity(0.76) : SavyTheme.deepNavy.opacity(0.7))
                             .frame(width: 52, alignment: .trailing)
                             .offset(y: -6)
                         VStack(spacing: 0) {
@@ -391,7 +391,7 @@ struct CalendarView: View {
     private func dotColor(_ events: [Reminder]) -> Color {
         events.contains { $0.urgent || $0.flag || $0.priority == .high }
             ? SavyTheme.accent
-            : (isDark ? Color(hex: 0xEEEAE2) : .black)
+            : (isDark ? Color(hex: 0xC2A887) : .black)
     }
 
     private func dayImportance(_ events: [Reminder]) -> Int {
@@ -445,10 +445,10 @@ struct CalendarView: View {
 
     private func dayTextColor(inMonth: Bool, isToday: Bool, weight: Int) -> Color {
         if isToday { return .white }
-        if !inMonth { return isDark ? Color(hex: 0x62738C) : .black.opacity(0.28) }
+        if !inMonth { return isDark ? Color(hex: 0xC2A887).opacity(0.42) : .black.opacity(0.28) }
         if weight >= 3 { return SavyTheme.accent }
         if weight == 2 { return isDark ? SavyTheme.deepNavy : .black }
-        return isDark ? Color(hex: 0xEEEAE2) : .black
+        return isDark ? Color(hex: 0xC2A887) : .black
     }
 
     private func dayAccessibilityLabel(day: Date, events: [Reminder], importance: Int) -> String {

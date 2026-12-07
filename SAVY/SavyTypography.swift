@@ -3,7 +3,7 @@ import UIKit
 
 extension View {
     /// Use SAVY's display face for compact page titles without changing native navigation controls.
-    func savyPageTitle(_ title: String, color: Color = .white) -> some View {
+    func savyPageTitle(_ title: String, color: Color = SavyTheme.heroTitle) -> some View {
         navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

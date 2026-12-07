@@ -113,7 +113,7 @@ struct ReminderFormView: View {
             // Header mirrors the Title as you type — the type name until the first character, then
             // the live title at full size. Compact icon buttons leave it more room.
             .savyPageTitle(r.title.trimmingCharacters(in: .whitespaces).isEmpty ? entryLabel : r.title,
-                           color: SavyTheme.canvasHeading)
+                           color: SavyTheme.sheetHeaderTitle)
             .sheet(isPresented: $showsAIHistory) {
                 AIHistoryView(entry: $r, form: shareContent.entireForm)
                     .preferredColorScheme(colorScheme)

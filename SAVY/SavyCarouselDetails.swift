@@ -64,13 +64,13 @@ struct SavyCarouselPillStyle {
 
     static let cream = SavyCarouselPillStyle(
         iconColor: SavyTheme.accent,
-        textColor: SavyTheme.adaptive(dark: 0xB4AFA4, light: 0x737373),
+        textColor: SavyTheme.adaptive(dark: 0xC2A887, light: 0x737373, darkAlpha: 0.88, lightAlpha: 1),
         background: SavyTheme.adaptive(dark: 0x1E3756, light: 0xE2D4B9)
     )
 
     static let darkRed = SavyCarouselPillStyle(
-        iconColor: .white,
-        textColor: SavyTheme.adaptive(dark: 0xE6CFD4, light: 0xF0D9DC),
+        iconColor: SavyTheme.onCrimson,
+        textColor: SavyTheme.adaptive(dark: 0xC2A887, light: 0xF0D9DC, darkAlpha: 0.92, lightAlpha: 1),
         background: SavyTheme.adaptive(dark: 0x670A1F, light: 0x98011F)
     )
 }
