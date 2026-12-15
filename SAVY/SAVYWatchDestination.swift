@@ -12,6 +12,11 @@ extension ReminderStore: WatchCaptureDestination {
     func saveEntry(fromWatchCapture capture: WatchCapture) -> Bool {
         save(Reminder(watchCapture: capture))
     }
+
+    func applyWatchTitle(_ title: String, forWatchCapture id: UUID) {
+        let original = reminders.first { $0.id == id }?.title ?? title
+        _ = SavyCardTitleStore.shared.rename(SavyCardTitle(id: "reminder:\(id.uuidString)", original: original), to: title)
+    }
 }
 
 extension Reminder {

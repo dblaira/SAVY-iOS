@@ -434,10 +434,12 @@ struct SavyUpNextCardRow<Content: View>: View {
     var gestureAccessibilityIdentifier: String? = nil
     var allowsReordering: Bool = true
     var cardTitle: SavyCardTitle? = nil
+    var enablesHoverClickToEdit: Bool = false
     var pinControl: SavyPinConfig? = nil
     @ViewBuilder var content: Content
 
     @State private var swipeOffset: CGFloat = 0
+    @State private var isHovering = false
     @StateObject private var titleSession = SavyCardTitleSession()
     private var actionsWidth: CGFloat { CGFloat(actions.count) * 64 }
     private var isArmed: Bool { armedId == reminderId }
@@ -446,23 +448,37 @@ struct SavyUpNextCardRow<Content: View>: View {
         ZStack(alignment: .leading) {
             ZStack(alignment: .topTrailing) {
                 content
-                    .allowsHitTesting(titleSession.isEditing)
+                    .allowsHitTesting(titleSession.isEditing || titleSession.isPressRevealing)
 
                 SavyUpNextGestureHost(
                     armedId: $armedId,
                     reminderId: reminderId,
                     actionsWidth: actionsWidth,
                     swipeOffset: $swipeOffset,
-                    onTap: onTap,
+                    onTap: {
+                        if titleSession.isPressRevealing {
+                            withAnimation(.snappy) { titleSession.dismissReveal() }
+                        } else {
+                            onTap()
+                        }
+                    },
                     onMoveUp: onMoveUp,
                     onMoveDown: onMoveDown,
                     gestureAccessibilityIdentifier: gestureAccessibilityIdentifier,
                     allowsReordering: allowsReordering,
-                    onRename: cardTitle == nil ? nil : { beginTitleEdit() }
+                    onRename: cardTitle == nil ? nil : {
+                        if enablesHoverClickToEdit {
+                            revealTitleEdit()
+                        } else {
+                            beginTitleEdit()
+                        }
+                    },
+                    titleSession: enablesHoverClickToEdit && cardTitle != nil ? titleSession : nil,
+                    onClickTitle: enablesHoverClickToEdit && cardTitle != nil ? { beginTitleEdit() } : nil
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
-                .allowsHitTesting(!titleSession.isEditing)
+                .allowsHitTesting(!titleSession.isEditing && !titleSession.isPressRevealing)
 
                 if isArmed && !titleSession.isEditing {
                     reorderControls
@@ -511,6 +527,12 @@ struct SavyUpNextCardRow<Content: View>: View {
         .onDisappear {
             if isArmed { armedId = nil }
         }
+        .onHover { hovered in
+            guard enablesHoverClickToEdit else { return }
+            isHovering = hovered
+        }
+        .environment(\.isHoveringSavyCard, enablesHoverClickToEdit && isHovering)
+        .environment(\.savyCardTitleClickToEdit, enablesHoverClickToEdit)
         .savyCardTitleContext(titleSession)
         .accessibilityAction(named: "Change Title") { beginTitleEdit() }
         #if targetEnvironment(macCatalyst)
@@ -522,7 +544,7 @@ struct SavyUpNextCardRow<Content: View>: View {
     /// A right click offers the same actions the swipe and long press reveal on iPhone.
     @ViewBuilder private var macContextMenu: some View {
         if cardTitle != nil {
-            Button("Change Title", systemImage: "pencil") { beginTitleEdit() }
+            Button("Edit Title", systemImage: "pencil") { beginTitleEdit() }
             Divider()
         }
         ForEach(actions) { action in
@@ -548,6 +570,15 @@ struct SavyUpNextCardRow<Content: View>: View {
             RoundedRectangle(cornerRadius: 12)
                 .strokeBorder(SavyTheme.crimson.opacity(0.55))
                 .allowsHitTesting(false)
+        }
+    }
+
+    private func revealTitleEdit() {
+        guard let cardTitle else { return }
+        armedId = nil
+        withAnimation(.snappy) {
+            swipeOffset = 0
+            titleSession.revealEditOption(cardTitle)
         }
     }
 
@@ -588,6 +619,8 @@ private struct SavyUpNextGestureHost: UIViewRepresentable {
     var gestureAccessibilityIdentifier: String? = nil
     var allowsReordering: Bool = true
     var onRename: (() -> Void)? = nil
+    var titleSession: SavyCardTitleSession? = nil
+    var onClickTitle: (() -> Void)? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
 
@@ -658,12 +691,25 @@ private struct SavyUpNextGestureHost: UIViewRepresentable {
             }
         }
 
-        func tap() {
+        func tap(at windowPoint: CGPoint?, in window: UIWindow?) {
             DispatchQueue.main.async {
                 if self.isArmed() {
                     self.disarm()
                 } else if self.parent.swipeOffset != 0 {
                     withAnimation(.snappy) { self.parent.swipeOffset = 0 }
+                } else if let windowPoint, let window,
+                          let session = self.parent.titleSession,
+                          let onClickTitle = self.parent.onClickTitle,
+                          session.containsTitlePoint(windowPoint, in: window) {
+                    #if targetEnvironment(macCatalyst)
+                    onClickTitle()
+                    #else
+                    if session.isPressRevealing {
+                        onClickTitle()
+                    } else {
+                        self.parent.onTap()
+                    }
+                    #endif
                 } else {
                     self.parent.onTap()
                 }
@@ -736,7 +782,8 @@ private final class SavyUpNextGestureView: UIView {
     required init?(coder: NSCoder) { nil }
 
     @objc private func handleTap() {
-        coordinator?.tap()
+        let point = window.map { tap.location(in: $0) }
+        coordinator?.tap(at: point, in: window)
     }
 
     @objc private func handleLongPress() {

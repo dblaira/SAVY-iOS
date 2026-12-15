@@ -35,6 +35,12 @@ struct SavyCardTitle: Equatable {
     var fallback: String { original.isEmpty ? "Untitled" : original }
 }
 
+enum SavyCardTitleCuePosition: Equatable {
+    case trailing
+    case bottomTrailing
+    case aboveTrailing
+}
+
 @MainActor
 final class SavyCardTitleStore: ObservableObject {
     static let shared = SavyCardTitleStore()
@@ -55,7 +61,8 @@ final class SavyCardTitleStore: ObservableObject {
 
     @discardableResult
     func rename(_ card: SavyCardTitle, to title: String) -> Bool {
-        guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
         guard self.title(for: card) != title else { return true }
         var updated = titles
         updated[card.id] = title
@@ -132,19 +139,39 @@ final class SavyCardTitleEditingState: ObservableObject {
 final class SavyCardTitleSession: ObservableObject {
     private static weak var active: SavyCardTitleSession?
     fileprivate let cardRegions = NSHashTable<UIView>.weakObjects()
+    let titleRegions = NSHashTable<UIView>.weakObjects()
     @Published private(set) var card: SavyCardTitle?
+    @Published private(set) var revealedCard: SavyCardTitle?
     @Published var draft = ""
     var onMoveUp: (() -> Void)?
     var onMoveDown: (() -> Void)?
     var onDelete: (() -> Void)?
     var isEditing: Bool { card != nil }
+    var isPressRevealing: Bool { revealedCard != nil && card == nil }
+
+    func revealEditOption(_ card: SavyCardTitle) {
+        guard !isEditing else { return }
+        if let previous = Self.active, previous !== self {
+            previous.finish()
+        }
+        revealedCard = card
+        Self.active = self
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    }
+
+    func dismissReveal() {
+        revealedCard = nil
+        if Self.active === self, !isEditing {
+            Self.active = nil
+        }
+    }
 
     func begin(_ card: SavyCardTitle) {
         guard !isEditing else { return }
         if let previous = Self.active, previous !== self {
-            previous.save()
-            previous.cancel()
+            previous.finish()
         }
+        revealedCard = nil
         draft = SavyCardTitleStore.shared.title(for: card)
         self.card = card
         Self.active = self
@@ -157,21 +184,33 @@ final class SavyCardTitleSession: ObservableObject {
     }
 
     func finish() {
-        save()
-        // An empty draft retains the saved title, but still finishes editing.
-        cancel()
+        if isEditing {
+            save()
+            // An empty draft retains the saved title, but still finishes editing.
+            cancel()
+        } else if isPressRevealing {
+            dismissReveal()
+        }
     }
 
     func cancel() {
         card = nil
+        revealedCard = nil
         if Self.active === self {
             Self.active = nil
             SavyCardTitleEditingState.shared.isEditing = false
         }
     }
+
     func restoreOriginal() {
         if let card { SavyCardTitleStore.shared.restoreOriginal(card) }
         cancel()
+    }
+
+    func containsTitlePoint(_ point: CGPoint, in window: UIWindow) -> Bool {
+        titleRegions.allObjects.contains { region in
+            region.window === window && region.convert(region.bounds, to: window).insetBy(dx: -6, dy: -6).contains(point)
+        }
     }
 }
 
@@ -181,6 +220,22 @@ private struct SavyCardTitleSessionKey: EnvironmentKey {
 private struct SavyCardTitleEditingKey: EnvironmentKey {
     static let defaultValue = false
 }
+private struct SavyCardHoverKey: EnvironmentKey {
+    static let defaultValue = false
+}
+private struct SavyCardPressRevealKey: EnvironmentKey {
+    static let defaultValue = false
+}
+private struct SavyCardClickToEditKey: EnvironmentKey {
+    static let defaultValue = false
+}
+private struct SavyCardCuePositionKey: EnvironmentKey {
+    static let defaultValue: SavyCardTitleCuePosition = .bottomTrailing
+}
+private struct SavyCardCompactEditorKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
     var savyCardTitleSession: SavyCardTitleSession? {
         get { self[SavyCardTitleSessionKey.self] }
@@ -190,34 +245,198 @@ extension EnvironmentValues {
         get { self[SavyCardTitleEditingKey.self] }
         set { self[SavyCardTitleEditingKey.self] = newValue }
     }
+    var isHoveringSavyCard: Bool {
+        get { self[SavyCardHoverKey.self] }
+        set { self[SavyCardHoverKey.self] = newValue }
+    }
+    var isPressRevealingSavyCardTitle: Bool {
+        get { self[SavyCardPressRevealKey.self] }
+        set { self[SavyCardPressRevealKey.self] = newValue }
+    }
+    var savyCardTitleClickToEdit: Bool {
+        get { self[SavyCardClickToEditKey.self] }
+        set { self[SavyCardClickToEditKey.self] = newValue }
+    }
+    var savyCardTitleCuePosition: SavyCardTitleCuePosition {
+        get { self[SavyCardCuePositionKey.self] }
+        set { self[SavyCardCuePositionKey.self] = newValue }
+    }
+    var isCompactSavyCardTitle: Bool {
+        get { self[SavyCardCompactEditorKey.self] }
+        set { self[SavyCardCompactEditorKey.self] = newValue }
+    }
 }
 
-/// Replaces only the title, inside its existing card. The surrounding font,
-/// foreground, background and underline remain the card's own presentation.
+/// Replaces only the title, inside its existing card. At rest there is zero visual indicator;
+/// only when hovering the card (Mac) or pressing the card (iOS) does the edit cue appear.
 struct SavyCardTitleText: View {
     let card: SavyCardTitle
     var fallback: String? = nil
     var accessibilityIdentifier: String? = nil
     @ObservedObject private var titles = SavyCardTitleStore.shared
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.savyCardTitleSession) private var session
     @Environment(\.isEditingSavyCardTitle) private var isEditing
+    @Environment(\.isHoveringSavyCard) private var isHoveringCard
+    @Environment(\.isPressRevealingSavyCardTitle) private var isPressRevealing
+    @Environment(\.savyCardTitleClickToEdit) private var clickToEdit
+    @Environment(\.savyCardTitleCuePosition) private var cuePosition
+    @Environment(\.isCompactSavyCardTitle) private var isCompact
+
+    private var showsRevealChrome: Bool {
+        guard !isEditing, session != nil, clickToEdit else { return false }
+        return isHoveringCard || isPressRevealing
+    }
+
+    private var acceptsDirectClick: Bool {
+        guard !isEditing, session != nil, clickToEdit else { return false }
+        #if targetEnvironment(macCatalyst)
+        return true
+        #else
+        return isHoveringCard || isPressRevealing
+        #endif
+    }
+
+    private var cueBackground: Color {
+        colorScheme == .dark ? SavyTheme.deepNavy : .white
+    }
+
+    private var cueForeground: Color {
+        colorScheme == .dark ? SavyTheme.darkSand : SavyTheme.deepNavy
+    }
+
+    private var cueBorder: Color {
+        colorScheme == .dark ? SavyTheme.darkSand.opacity(0.65) : SavyTheme.deepNavy.opacity(0.22)
+    }
 
     var body: some View {
         if isEditing, let session {
-            SavyInlineCardTitle(session: session)
+            SavyInlineCardTitle(session: session, isCompact: isCompact)
         } else {
-            Text(titles.title(for: card, fallback: fallback))
+            let baseText = Text(titles.title(for: card, fallback: fallback))
                 .accessibilityIdentifier(accessibilityIdentifier ?? "cardTitleText")
+
+            if clickToEdit, let session {
+                baseText
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 2)
+                    .background(
+                        RoundedRectangle(cornerRadius: 5, style: .continuous)
+                            .fill(showsRevealChrome ? Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.08) : .clear)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 5, style: .continuous)
+                            .strokeBorder(showsRevealChrome ? Color.primary.opacity(colorScheme == .dark ? 0.36 : 0.32) : .clear, lineWidth: 1)
+                    )
+                    .overlay(alignment: cueAlignment) {
+                        if showsRevealChrome {
+                            editCuePill(session: session)
+                                .offset(y: cuePosition == .aboveTrailing ? -20 : 0)
+                                .transition(.opacity)
+                        }
+                    }
+                    .padding(.horizontal, -5)
+                    .padding(.vertical, -2)
+                    .background {
+                        SavyCardTitleHitRegion(session: session)
+                    }
+                    .contentShape(Rectangle())
+                    .highPriorityGesture(
+                        TapGesture().onEnded {
+                            session.begin(card)
+                        },
+                        including: acceptsDirectClick ? .all : .none
+                    )
+                    .animation(.easeOut(duration: 0.12), value: showsRevealChrome)
+            } else {
+                baseText
+            }
         }
+    }
+
+    private var cueAlignment: Alignment {
+        switch cuePosition {
+        case .trailing: .trailing
+        case .bottomTrailing: .bottomTrailing
+        case .aboveTrailing: .topTrailing
+        }
+    }
+
+    private func editCuePill(session: SavyCardTitleSession) -> some View {
+        Button {
+            session.begin(card)
+        } label: {
+            Text(isPressRevealing ? "Edit Title" : "Edit")
+                .font(.system(size: isPressRevealing ? 11 : 10.5, weight: .semibold))
+                .foregroundStyle(cueForeground)
+                .padding(.horizontal, isPressRevealing ? 9 : 6)
+                .padding(.vertical, isPressRevealing ? 3 : 2)
+                .background(cueBackground, in: RoundedRectangle(cornerRadius: isPressRevealing ? 999 : 4, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: isPressRevealing ? 999 : 4, style: .continuous)
+                        .strokeBorder(cueBorder, lineWidth: 1)
+                )
+                .shadow(color: .black.opacity(0.28), radius: 4, y: 2)
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 3)
+        .padding(.bottom, cuePosition == .bottomTrailing ? 2 : 0)
+        .accessibilityLabel("Edit Title")
+        .accessibilityIdentifier("editCardTitleCue")
     }
 }
 
 private struct SavyInlineCardTitle: View {
     @ObservedObject var session: SavyCardTitleSession
+    var isCompact: Bool = false
+    @Environment(\.colorScheme) private var colorScheme
     @State private var selection: TextSelection?
     @FocusState private var focused: Bool
 
     var body: some View {
+        Group {
+            if isCompact {
+                compactBody
+            } else {
+                standardBody
+            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, isCompact ? 3 : 5)
+        .background(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(colorScheme == .dark ? SavyTheme.deepNavy.opacity(0.62) : Color.black.opacity(0.18))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .strokeBorder(colorScheme == .dark ? SavyTheme.darkSand : .white, lineWidth: 1)
+        )
+        .padding(.horizontal, -6)
+        .padding(.vertical, isCompact ? -3 : -5)
+        .onAppear {
+            selection = TextSelection(insertionPoint: session.draft.endIndex)
+            focused = true
+        }
+    }
+
+    private var compactBody: some View {
+        HStack(spacing: 6) {
+            TextField("", text: $session.draft, selection: $selection)
+                .textFieldStyle(.plain)
+                .lineLimit(1)
+                .focused($focused)
+                .submitLabel(.done)
+                .onSubmit { session.save() }
+                .accessibilityLabel("Card title")
+                .accessibilityIdentifier("cardTitleField")
+            compactControl("Cancel", icon: "xmark", id: "cancelCardTitle", action: session.cancel)
+            compactControl("Save", icon: "checkmark", id: "saveCardTitle", action: session.save)
+                .disabled(session.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+    }
+
+    private var standardBody: some View {
         VStack(alignment: .leading, spacing: 8) {
             TextField("", text: $session.draft, selection: $selection, axis: .vertical)
                 .textFieldStyle(.plain)
@@ -227,7 +446,7 @@ private struct SavyInlineCardTitle: View {
                 .onSubmit { session.save() }
                 .accessibilityLabel("Card title")
                 .accessibilityIdentifier("cardTitleField")
-            HStack(spacing: 16) {
+            HStack(spacing: 12) {
                 if let remove = session.onDelete {
                     control("Delete", icon: "trash", id: "deleteCard", action: {
                         session.cancel()
@@ -241,24 +460,36 @@ private struct SavyInlineCardTitle: View {
                     control("Move down", icon: "chevron.down", id: "reorderDown", action: move)
                 }
                 Spacer(minLength: 0)
-                control("Cancel", icon: "xmark", id: "cancelCardTitle", action: session.cancel)
                 if let card = session.card, let title = SavyCardTitleStore.shared.titles[card.id], !title.isEmpty {
                     control("Use Original Title", icon: "arrow.uturn.backward", id: "restoreCardTitle", action: session.restoreOriginal)
                 }
+                control("Cancel", icon: "xmark", id: "cancelCardTitle", action: session.cancel)
                 control("Save", icon: "checkmark", id: "saveCardTitle", action: session.save)
                     .disabled(session.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            .font(.system(size: 14, weight: .semibold))
+            .font(.system(size: 13, weight: .semibold))
         }
-        .onAppear {
-            selection = TextSelection(insertionPoint: session.draft.endIndex)
-            focused = true
+    }
+
+    private func compactControl(_ title: String, icon: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 11, weight: .bold))
+                .frame(width: 24, height: 24)
+                .background(
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(icon == "checkmark" ? SavyTheme.deepNavy : .clear)
+                )
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(id)
     }
 
     private func control(_ title: String, icon: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).frame(width: 32, height: 32).contentShape(Rectangle())
+            Image(systemName: icon).frame(width: 28, height: 28).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
@@ -273,8 +504,9 @@ private struct SavyCardTitleContext: ViewModifier {
         content
             .environment(\.savyCardTitleSession, session)
             .environment(\.isEditingSavyCardTitle, session.isEditing)
+            .environment(\.isPressRevealingSavyCardTitle, session.isPressRevealing)
             .background {
-                if session.isEditing {
+                if session.isEditing || session.isPressRevealing {
                     SavyCardTitleOutsideTapRegion(session: session)
                 }
             }
@@ -282,6 +514,41 @@ private struct SavyCardTitleContext: ViewModifier {
             .onChange(of: scenePhase) { _, phase in
                 if phase != .active { session.save() }
             }
+    }
+}
+
+/// Registers the title's own screen frame so gesture-hosted cards know whether a click landed
+/// on the title itself or on the rest of the card.
+private struct SavyCardTitleHitRegion: UIViewRepresentable {
+    let session: SavyCardTitleSession
+
+    func makeUIView(context: Context) -> SavyCardTitleHitRegionView {
+        SavyCardTitleHitRegionView(session: session)
+    }
+
+    func updateUIView(_ uiView: SavyCardTitleHitRegionView, context: Context) {}
+
+    static func dismantleUIView(_ uiView: SavyCardTitleHitRegionView, coordinator: ()) {
+        uiView.unregister()
+    }
+}
+
+private final class SavyCardTitleHitRegionView: UIView {
+    private weak var session: SavyCardTitleSession?
+
+    init(session: SavyCardTitleSession) {
+        self.session = session
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        accessibilityElementsHidden = true
+        session.titleRegions.add(self)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    func unregister() {
+        session?.titleRegions.remove(self)
     }
 }
 
@@ -333,7 +600,8 @@ private final class SavyCardTitleOutsideTapView: UIView, UIGestureRecognizerDele
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        guard let session, session.isEditing, let window, touch.window === window else { return false }
+        guard let session, session.isEditing || session.isPressRevealing,
+              let window, touch.window === window else { return false }
         let point = touch.location(in: window)
         // Completed cards share one session with their title button. Treat all
         // of that card's regions as inside, including padding and other controls.
@@ -356,12 +624,31 @@ private final class SavyCardTitleOutsideTapView: UIView, UIGestureRecognizerDele
 private struct SavyCardTitleHold: ViewModifier {
     let card: SavyCardTitle
     @ObservedObject var session: SavyCardTitleSession
+    var revealsOnPress: Bool = false
+
     func body(content: Content) -> some View {
-        content
+        let base = content
             .contentShape(Rectangle())
-            .highPriorityGesture(LongPressGesture(minimumDuration: 0.35).onEnded { _ in session.begin(card) })
-            .contextMenu { Button("Change Title", systemImage: "pencil") { session.begin(card) } }
+            .highPriorityGesture(
+                LongPressGesture(minimumDuration: 0.35).onEnded { _ in
+                    if revealsOnPress {
+                        withAnimation(.snappy) { session.revealEditOption(card) }
+                    } else {
+                        session.begin(card)
+                    }
+                }
+            )
             .accessibilityAction(named: "Change Title") { session.begin(card) }
+
+        #if targetEnvironment(macCatalyst)
+        base.contextMenu { Button("Edit Title", systemImage: "pencil") { session.begin(card) } }
+        #else
+        if revealsOnPress {
+            base
+        } else {
+            base.contextMenu { Button("Change Title", systemImage: "pencil") { session.begin(card) } }
+        }
+        #endif
     }
 }
 
@@ -369,9 +656,11 @@ private struct SavyCardTitleHold: ViewModifier {
 /// Tapping its text or editing controls can never open the entry underneath it.
 struct SavyEditableCardLink<Destination: View, Label: View>: View {
     let cardTitle: SavyCardTitle
+    var enablesHoverClickToEdit: Bool = false
     @ViewBuilder var destination: Destination
     @ViewBuilder var label: Label
     @StateObject private var session = SavyCardTitleSession()
+    @State private var isHovering = false
 
     var body: some View {
         Group {
@@ -379,22 +668,32 @@ struct SavyEditableCardLink<Destination: View, Label: View>: View {
             else {
                 NavigationLink { destination } label: { label }
                     .buttonStyle(.plain)
-                    .modifier(SavyCardTitleHold(card: cardTitle, session: session))
+                    .modifier(SavyCardTitleHold(card: cardTitle, session: session, revealsOnPress: enablesHoverClickToEdit))
             }
         }
+        .onHover { hovered in
+            guard enablesHoverClickToEdit else { return }
+            isHovering = hovered
+        }
+        .environment(\.isHoveringSavyCard, enablesHoverClickToEdit && isHovering)
+        .environment(\.savyCardTitleClickToEdit, enablesHoverClickToEdit)
         .savyCardTitleContext(session)
     }
 }
 
 struct SavyEditableCardButton<Label: View>: View {
     let cardTitle: SavyCardTitle
+    var enablesHoverClickToEdit: Bool = false
     var action: () -> Void
     @ViewBuilder var label: Label
     @StateObject private var session: SavyCardTitleSession
+    @State private var isHovering = false
 
     init(cardTitle: SavyCardTitle, session: SavyCardTitleSession? = nil,
+         enablesHoverClickToEdit: Bool = false,
          action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
         self.cardTitle = cardTitle
+        self.enablesHoverClickToEdit = enablesHoverClickToEdit
         self.action = action
         self.label = label()
         _session = StateObject(wrappedValue: session ?? SavyCardTitleSession())
@@ -402,13 +701,40 @@ struct SavyEditableCardButton<Label: View>: View {
 
     var body: some View {
         Group {
-            if session.isEditing { label }
-            else {
+            if session.isEditing {
+                label
+            } else if enablesHoverClickToEdit {
+                label
+                    .overlay {
+                        if session.isPressRevealing {
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .strokeBorder(SavyTheme.darkSand, lineWidth: 1.5)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                    .scaleEffect(session.isPressRevealing ? 1.02 : 1)
+                    .animation(.snappy, value: session.isPressRevealing)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        if session.isPressRevealing {
+                            withAnimation(.snappy) { session.dismissReveal() }
+                        } else {
+                            action()
+                        }
+                    }
+                    .modifier(SavyCardTitleHold(card: cardTitle, session: session, revealsOnPress: true))
+            } else {
                 Button(action: action) { label }
                     .buttonStyle(.plain)
                     .modifier(SavyCardTitleHold(card: cardTitle, session: session))
             }
         }
+        .onHover { hovered in
+            guard enablesHoverClickToEdit else { return }
+            isHovering = hovered
+        }
+        .environment(\.isHoveringSavyCard, enablesHoverClickToEdit && isHovering)
+        .environment(\.savyCardTitleClickToEdit, enablesHoverClickToEdit)
         .savyCardTitleContext(session)
     }
 }

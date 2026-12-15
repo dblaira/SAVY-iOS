@@ -115,10 +115,13 @@ struct WatchCapture: Codable, Equatable, Identifiable, Sendable {
     /// The recording's file name on the device that holds it. Nil for a capture made of words.
     var audioFileName: String?
     var audioDuration: TimeInterval?
+    /// An explicit title edited on the Watch; leaves spoken words untouched.
+    var customTitle: String?
 
     init(kind: WatchCaptureKind, words: String, source: Source,
          capturedAt: Date = Date(), timeZone: TimeZone = .current, id: UUID = UUID(),
-         audioFileName: String? = nil, audioDuration: TimeInterval? = nil) {
+         audioFileName: String? = nil, audioDuration: TimeInterval? = nil,
+         customTitle: String? = nil) {
         self.id = id
         self.kind = kind
         self.words = words.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -127,6 +130,8 @@ struct WatchCapture: Codable, Equatable, Identifiable, Sendable {
         self.source = source
         self.audioFileName = audioFileName
         self.audioDuration = audioDuration
+        let trimmedTitle = customTitle?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.customTitle = (trimmedTitle?.isEmpty == false) ? trimmedTitle : nil
         self.cue = kind.readsTimeCue
             ? WatchTimeCueReader.cue(in: self.words, heardAt: capturedAt, timeZone: timeZone)
             : nil
@@ -139,14 +144,24 @@ struct WatchCapture: Codable, Equatable, Identifiable, Sendable {
     func replacingWords(_ newWords: String) -> WatchCapture {
         let zone = TimeZone(identifier: timeZoneIdentifier) ?? .current
         return WatchCapture(kind: kind, words: newWords, source: source, capturedAt: capturedAt,
-                            timeZone: zone, id: id, audioFileName: audioFileName, audioDuration: audioDuration)
+                            timeZone: zone, id: id, audioFileName: audioFileName, audioDuration: audioDuration,
+                            customTitle: customTitle)
+    }
+
+    /// A title edited on the wrist keeps the same capture, words, and recording.
+    func replacingTitle(_ newTitle: String) -> WatchCapture {
+        let zone = TimeZone(identifier: timeZoneIdentifier) ?? .current
+        return WatchCapture(kind: kind, words: words, source: source, capturedAt: capturedAt,
+                            timeZone: zone, id: id, audioFileName: audioFileName, audioDuration: audioDuration,
+                            customTitle: newTitle)
     }
 
     /// The type chosen after recording.
     func withKind(_ newKind: WatchCaptureKind) -> WatchCapture {
         let zone = TimeZone(identifier: timeZoneIdentifier) ?? .current
         return WatchCapture(kind: newKind, words: words, source: source, capturedAt: capturedAt,
-                            timeZone: zone, id: id, audioFileName: audioFileName, audioDuration: audioDuration)
+                            timeZone: zone, id: id, audioFileName: audioFileName, audioDuration: audioDuration,
+                            customTitle: customTitle)
     }
 
     /// A day with no hour is all-day for kinds that say so, and starts at 9:00 otherwise.

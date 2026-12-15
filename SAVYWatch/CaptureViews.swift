@@ -20,6 +20,7 @@ struct CaptureHomeView: View {
     @ObservedObject private var recorder = WatchRecorder.shared
     @ObservedObject private var launch = WatchCaptureLaunch.shared
     @State private var route: CaptureRoute?
+    @State private var pressedCapture: WatchCaptureStore.Item?
 
     var body: some View {
         NavigationStack {
@@ -45,6 +46,10 @@ struct CaptureHomeView: View {
             }
             .onChange(of: launch.recordingRequested) { _, requested in
                 if requested, launch.takeRecordingRequest() { startRecording() }
+            }
+            .sheet(item: $pressedCapture) { item in
+                WatchTitleEditSheet(item: item)
+                    .environmentObject(store)
             }
             #if DEBUG
             .task { openDemoScreen() }
@@ -81,22 +86,28 @@ struct CaptureHomeView: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(WatchTheme.text.opacity(0.8))
             ForEach(store.items.prefix(6)) { item in
-                Button {
-                    route = item.isDraft ? .review(item.id) : .proof(item.id)
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: item.capture.kind.symbol)
-                            .foregroundStyle(WatchTheme.accent)
-                        Text(item.capture.summary)
-                            .lineLimit(1)
-                            .foregroundStyle(WatchTheme.text)
-                        Spacer(minLength: 2)
-                        Image(systemName: item.statusSymbol)
-                            .foregroundStyle(WatchTheme.text.opacity(0.7))
-                    }
-                    .font(.footnote)
+                HStack(spacing: 6) {
+                    Image(systemName: item.capture.kind.symbol)
+                        .foregroundStyle(WatchTheme.accent)
+                    Text(item.capture.summary)
+                        .lineLimit(1)
+                        .foregroundStyle(WatchTheme.text)
+                    Spacer(minLength: 2)
+                    Image(systemName: item.statusSymbol)
+                        .foregroundStyle(WatchTheme.text.opacity(0.7))
                 }
-                .buttonStyle(.plain)
+                .font(.footnote)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    route = item.isDraft ? .review(item.id) : .proof(item.id)
+                }
+                .onLongPressGesture(minimumDuration: 0.35) {
+                    WKInterfaceDevice.current().play(.click)
+                    pressedCapture = item
+                }
+                .accessibilityAction(named: "Edit Title") {
+                    pressedCapture = item
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -626,10 +637,86 @@ func recordingClock(_ seconds: TimeInterval) -> String {
     return String(format: "%d:%02d", total / 60, total % 60)
 }
 
+/// Revealed only when pressing a Recent capture row on the Watch.
+private struct WatchTitleEditSheet: View {
+    let item: WatchCaptureStore.Item
+    @EnvironmentObject private var store: WatchCaptureStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var isEditing = false
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                if isEditing {
+                    Text("Edit Title")
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(WatchTheme.accent)
+
+                    TextField("Title", text: $draft)
+                        .focused($focused)
+                        .submitLabel(.done)
+                        .onSubmit { saveAndClose() }
+                        .accessibilityIdentifier("WatchTitleEditField")
+
+                    HStack(spacing: 8) {
+                        Button("Cancel") { dismiss() }
+                            .buttonStyle(.bordered)
+                        Button("Done") { saveAndClose() }
+                            .buttonStyle(.borderedProminent)
+                            .tint(WatchTheme.accent)
+                            .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                    .font(.footnote)
+                } else {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("SELECTED")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(WatchTheme.text.opacity(0.65))
+                        Text(item.capture.summary)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(WatchTheme.strongText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8)
+                    .background(WatchTheme.door, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(WatchTheme.accent, lineWidth: 1.5)
+                    )
+
+                    Button {
+                        draft = item.capture.summary
+                        isEditing = true
+                        focused = true
+                    } label: {
+                        Text("Edit Title")
+                            .font(.footnote.weight(.bold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(WatchTheme.accent)
+                    .accessibilityIdentifier("WatchEditTitleButton")
+                }
+            }
+            .padding(.horizontal, 4)
+        }
+        .background { WatchBackground() }
+    }
+
+    private func saveAndClose() {
+        guard store.rename(item.id, to: draft) else { return }
+        dismiss()
+    }
+}
+
 extension WatchCapture {
     /// One line for the recent list.
     var summary: String {
-        words.isEmpty ? "Recording \(recordingClock(audioDuration ?? 0))" : words
+        if let customTitle, !customTitle.isEmpty { return customTitle }
+        return words.isEmpty ? "Recording \(recordingClock(audioDuration ?? 0))" : words
     }
 }
 

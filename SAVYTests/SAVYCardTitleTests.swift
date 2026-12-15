@@ -68,4 +68,49 @@ final class SAVYCardTitleTests: XCTestCase {
         XCTAssertEqual(phone.title(for: first), "Connection")
         XCTAssertEqual(phone.title(for: second), "My source title")
     }
+
+    @MainActor
+    func testPressRevealSessionTransitionsToEditingAndDismissesCleanly() {
+        let card = SavyCardTitle(id: "source:reveal-test", original: "Original Title")
+        let other = SavyCardTitle(id: "source:reveal-other", original: "Other Title")
+        let firstSession = SavyCardTitleSession()
+        let secondSession = SavyCardTitleSession()
+
+        XCTAssertFalse(firstSession.isPressRevealing)
+        XCTAssertFalse(firstSession.isEditing)
+
+        firstSession.revealEditOption(card)
+        XCTAssertTrue(firstSession.isPressRevealing)
+        XCTAssertFalse(firstSession.isEditing)
+
+        // Revealing another card closes the previous reveal cleanly.
+        secondSession.revealEditOption(other)
+        XCTAssertFalse(firstSession.isPressRevealing)
+        XCTAssertTrue(secondSession.isPressRevealing)
+
+        secondSession.begin(other)
+        XCTAssertFalse(secondSession.isPressRevealing)
+        XCTAssertTrue(secondSession.isEditing)
+        XCTAssertEqual(secondSession.draft, "Other Title")
+
+        secondSession.cancel()
+        XCTAssertFalse(secondSession.isEditing)
+        XCTAssertFalse(secondSession.isPressRevealing)
+    }
+
+    func testWatchCaptureReplacingTitlePreservesWordsAndRoundTripsJSON() throws {
+        let original = WatchCapture(kind: .post, words: "Original spoken words", source: .wrist, audioFileName: "clip.m4a", audioDuration: 4.5)
+        XCTAssertNil(original.customTitle)
+
+        let renamed = original.replacingTitle("  Sharper Headline  ")
+        XCTAssertEqual(renamed.id, original.id)
+        XCTAssertEqual(renamed.words, "Original spoken words")
+        XCTAssertEqual(renamed.audioFileName, "clip.m4a")
+        XCTAssertEqual(renamed.customTitle, "Sharper Headline")
+
+        let data = try JSONEncoder().encode(renamed)
+        let decoded = try JSONDecoder().decode(WatchCapture.self, from: data)
+        XCTAssertEqual(decoded, renamed)
+        XCTAssertEqual(decoded.customTitle, "Sharper Headline")
+    }
 }

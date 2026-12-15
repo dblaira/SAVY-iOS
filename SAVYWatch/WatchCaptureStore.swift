@@ -137,6 +137,31 @@ final class WatchCaptureStore: ObservableObject {
         WKInterfaceDevice.current().play(.click)
     }
 
+    /// Renames a recent capture on the Watch and re-syncs the updated title to iPhone and Mac.
+    @discardableResult
+    func rename(_ id: UUID, to newTitle: String) -> Bool {
+        let trimmed = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let index = items.firstIndex(where: { $0.id == id }) else { return false }
+        let previous = items[index]
+        items[index].capture = previous.capture.replacingTitle(trimmed)
+        if !items[index].isDraft {
+            items[index].sentAt = nil
+        }
+        guard persist() else {
+            items[index] = previous
+            problem = .couldNotSaveOnWatch
+            WKInterfaceDevice.current().play(.failure)
+            WatchCaptureTrail.fail("rename", capture: id, "the Watch could not write the new title")
+            return false
+        }
+        WKInterfaceDevice.current().play(.success)
+        WatchCaptureTrail.note("rename", capture: id, "chars=\(trimmed.count)")
+        if !items[index].isDraft {
+            Task { await sendPending() }
+        }
+        return true
+    }
+
     /// Only a draft can be thrown away; a saved capture may already be on its way.
     func discardDraft(_ id: UUID) {
         guard let item = item(id: id), item.isDraft else { return }

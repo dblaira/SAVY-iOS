@@ -15,6 +15,12 @@ protocol WatchCaptureDestination: AnyObject {
     /// Saves one capture as an entry. For a recording, `capture.words` already holds the words
     /// this device wrote out (empty if it could not). False when the local write failed.
     func saveEntry(fromWatchCapture capture: WatchCapture) -> Bool
+    /// Applies a title edited on the Watch to an existing or newly imported entry.
+    func applyWatchTitle(_ title: String, forWatchCapture id: UUID)
+}
+
+extension WatchCaptureDestination {
+    func applyWatchTitle(_ title: String, forWatchCapture id: UUID) {}
 }
 
 /// The Watch captures; the iPhone and Mac process. Adam’s plan: “Your Apple Watch captures the
@@ -202,6 +208,9 @@ final class WatchCaptureImporter {
             let claimedHere = alreadyClaimed && (record[WatchCaptureInbox.importedByKey] as? String) == device
             let hasEntry = ledger.contains(key) || destination.hasEntry(forWatchCapture: capture.id)
             if hasEntry || (alreadyClaimed && !claimedHere) {
+                if let customTitle = capture.customTitle, !customTitle.isEmpty {
+                    destination.applyWatchTitle(customTitle, forWatchCapture: capture.id)
+                }
                 WatchCaptureTrail.note("import.seen", capture: capture.id, once: true,
                                        ledger.contains(key) ? "already made into an entry by this device"
                                            : hasEntry ? "its entry is already here"
@@ -250,6 +259,9 @@ final class WatchCaptureImporter {
                                        "this device could not save the entry; it will try again")
                 everythingHandled = false
                 break
+            }
+            if let customTitle = finished.customTitle, !customTitle.isEmpty {
+                destination.applyWatchTitle(customTitle, forWatchCapture: finished.id)
             }
             WatchCaptureTrail.note("import.entry", capture: capture.id,
                                    "entry saved as \(finished.kind.rawValue) chars=\(finished.words.count) "

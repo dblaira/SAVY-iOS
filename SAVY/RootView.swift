@@ -685,7 +685,7 @@ struct EditorialHomeView: View {
                         let isLeadPinned = index == 0 && reminder.pinned
                         let cardBg = isLeadPinned ? SavyTheme.adaptive(dark: 0x820E28, light: 0xB00124) : Brand.card
                         let cardFg: Color = isLeadPinned ? SavyTheme.onCrimson : SavyTheme.canvasHeading
-                        SavyEditableCardButton(cardTitle: .reminder(reminder, title: entry.title), action: {
+                        SavyEditableCardButton(cardTitle: .reminder(reminder, title: entry.title), enablesHoverClickToEdit: true, action: {
                             editingReminder = reminder
                         }) {
                             HomeFeedRowView(
@@ -720,9 +720,9 @@ struct EditorialHomeView: View {
                         let isLeadPinned = index == 0 && isPinned
                         let cardBg = isLeadPinned ? SavyTheme.adaptive(dark: 0x820E28, light: 0xB00124) : Brand.card
                         let cardFg: Color = isLeadPinned ? SavyTheme.onCrimson : SavyTheme.canvasHeading
-                        SavyEditableCardLink(cardTitle: .source(item)) {
-                            LeverageDetailView(section: section, item: item)
-                        } label: {
+                        SavyEditableCardButton(cardTitle: .source(item), enablesHoverClickToEdit: true, action: {
+                            selectedPreviewLeverage = HomePreviewLeverageDestination(section: section, item: item)
+                        }) {
                             HomeFeedRowView(
                                 entry: entry,
                                 isPinned: isPinned,
@@ -1290,6 +1290,25 @@ private struct HomeSectionSplitRow: View {
         }
     }
 
+    private var featuredCardTitle: SavyCardTitle? {
+        switch card.sectionID {
+        case "beliefs":
+            return orderedConnections.first?.cardTitle
+        case "news-channel":
+            guard let first = posts.first else { return nil }
+            switch first {
+            case .entry(let reminder): return .reminder(reminder, title: first.preview.title)
+            case .legacy(let post): return .post(post)
+            }
+        case "ontology":
+            return visibleSectionItems.first.map { .source($0) }
+        case "field-essays":
+            return nil
+        default:
+            return visibleSectionItems.first.map { .source($0) }
+        }
+    }
+
     private var featuredTitle: String? {
         switch card.sectionID {
         case "beliefs":
@@ -1374,7 +1393,8 @@ private struct HomeSectionSplitRow: View {
             onMoveUp: onMoveUp,
             onMoveDown: onMoveDown,
             gestureAccessibilityIdentifier: "homeReorder-\(card.sectionID)",
-            cardTitle: .home(card),
+            cardTitle: featuredCardTitle,
+            enablesHoverClickToEdit: featuredCardTitle != nil,
             pinControl: SavyPinConfig(
                 pinned: isPinned,
                 cardBackground: colors.bg,
@@ -1387,16 +1407,13 @@ private struct HomeSectionSplitRow: View {
         ) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top, spacing: 8) {
-                    SavyCardTitleText(
-                        card: .home(card),
-                        fallback: card.title,
-                        accessibilityIdentifier: "homeCardTitle-\(card.sectionID)"
-                    )
-                    .font(SavyTypography.displaySerif(25, weight: .regular))
-                    .foregroundStyle(colors.fg)
-                    .tint(colors.fg)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+                    Text(card.title)
+                        .accessibilityIdentifier("homeCardTitle-\(card.sectionID)")
+                        .font(SavyTypography.displaySerif(25, weight: .regular))
+                        .foregroundStyle(colors.fg)
+                        .tint(colors.fg)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Spacer(minLength: 4)
                 }
@@ -1416,12 +1433,24 @@ private struct HomeSectionSplitRow: View {
                 }
 
                 if let featuredTitle, !featuredTitle.isEmpty, (usesWideLayout || isPinned) {
-                    Text(featuredTitle)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(colors.fg)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, featuredEyebrow == nil ? 10 : 3)
+                    Group {
+                        if let featuredCardTitle {
+                            SavyCardTitleText(
+                                card: featuredCardTitle,
+                                fallback: featuredTitle,
+                                accessibilityIdentifier: "homeFeaturedTitle-\(card.sectionID)"
+                            )
+                            .environment(\.savyCardTitleCuePosition, .aboveTrailing)
+                        } else {
+                            Text(featuredTitle)
+                        }
+                    }
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(colors.fg)
+                    .tint(colors.fg)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, featuredEyebrow == nil ? 10 : 3)
                 }
 
                 if let featuredDetail, !featuredDetail.isEmpty, (usesWideLayout || isPinned) {
@@ -1689,13 +1718,15 @@ private struct HomeWindowPaneCell: View {
     let height: CGFloat
 
     var body: some View {
-        SavyEditableCardButton(cardTitle: item.cardTitle, action: item.action) {
+        SavyEditableCardButton(cardTitle: item.cardTitle, enablesHoverClickToEdit: true, action: item.action) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .center, spacing: 4) {
                     SavyCardTitleText(
                         card: item.cardTitle,
                         fallback: item.fallbackTitle
                     )
+                    .environment(\.savyCardTitleCuePosition, .trailing)
+                    .environment(\.isCompactSavyCardTitle, true)
                     .font(SavyTypography.displaySerif(15.5, weight: .regular))
                     .foregroundStyle(colors.nestedFg)
                     .tint(colors.nestedFg)
