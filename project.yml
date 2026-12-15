@@ -79,7 +79,7 @@ targets:
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: com.adamblair.savy
         INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: YES
         MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        CURRENT_PROJECT_VERSION: "6"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
   SAVYWatchWidgets:
@@ -98,7 +98,7 @@ targets:
         INFOPLIST_FILE: SAVYWatchWidgets/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: SAVY
         MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        CURRENT_PROJECT_VERSION: "6"
   SAVYTests:
     type: bundle.unit-test
     platform: iOS
