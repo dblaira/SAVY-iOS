@@ -16,11 +16,12 @@ struct WatchRecordingRow: View {
                 HStack(spacing: 12) {
                     Label {
                         Text("Watch recording")
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(SavyTheme.ink)
                     } icon: {
                         Image(systemName: player.isPlaying ? "stop.circle" : "play.circle")
-                            .foregroundStyle(.tint)
+                            .foregroundStyle(SavyTheme.ink)
                     }
+                    .foregroundStyle(SavyTheme.ink)
                     Spacer()
                     Text(player.durationLabel(for: url))
                         .foregroundStyle(.tint)

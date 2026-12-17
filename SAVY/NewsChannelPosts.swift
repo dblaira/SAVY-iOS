@@ -157,7 +157,7 @@ struct NewsChannelPostsGroup: View {
                     Image(systemName: "plus.circle.fill")
                         .font(.system(size: 26, weight: .bold))
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, SavyTheme.accent)
+                        .foregroundStyle(SavyTheme.onCrimson, SavyTheme.crimson)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("New post")
@@ -282,7 +282,7 @@ struct NewsChannelPostsGroup: View {
                 )
             }
         })
-        list.append(SavySwipeAction(title: "Delete", icon: "trash", bg: Color(hex: 0xB00124)) {
+        list.append(SavySwipeAction(title: "Delete", icon: "trash", bg: Brand.darkRed) {
             reminderStore.delete(entry)
         })
         return list
@@ -321,7 +321,7 @@ struct NewsChannelPostsGroup: View {
                 )
             }
         })
-        list.append(SavySwipeAction(title: "Delete", icon: "trash", bg: Color(hex: 0xB00124)) {
+        list.append(SavySwipeAction(title: "Delete", icon: "trash", bg: Brand.darkRed) {
             store.delete(post)
         })
         return list
@@ -351,11 +351,11 @@ struct NewsChannelPostPalette {
             border = SavyTheme.adaptive(dark: 0xA12642, light: 0xFFFFFF, darkAlpha: 1, lightAlpha: 0.08)
             pin = SavyTheme.onCrimson
         case 2:
-            bg = SavyTheme.adaptive(dark: 0xC2A887, light: 0xCCB394)
-            fg = SavyTheme.deepNavy
-            accent = SavyTheme.adaptive(dark: 0x820E28, light: 0xE60E44)
-            border = SavyTheme.adaptive(dark: 0xD4BD9E, light: 0xFFFFFF, darkAlpha: 0.35, lightAlpha: 0.08)
-            pin = SavyTheme.adaptive(dark: 0x820E28, light: 0xE60E44)
+            bg = SavyTheme.adaptive(dark: 0x171715, light: 0xCCB394)
+            fg = SavyTheme.adaptive(dark: 0xC2A887, light: 0x08172D)
+            accent = SavyTheme.adaptive(dark: 0xA82438, light: 0xE60E44)
+            border = SavyTheme.adaptive(dark: 0x7D6B56, light: 0xFFFFFF, darkAlpha: 0.45, lightAlpha: 0.08)
+            pin = SavyTheme.adaptive(dark: 0xA82438, light: 0xE60E44)
         default:
             bg = SavyTheme.adaptive(dark: 0x1D3554, light: 0x08172D)
             fg = SavyTheme.adaptive(dark: 0xC2A887, light: 0xFFFFFF)

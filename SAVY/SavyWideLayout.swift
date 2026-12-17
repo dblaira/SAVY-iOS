@@ -80,7 +80,7 @@ private struct SavyMacNavigationBar: View {
             Button { dismiss() } label: {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 15, weight: .regular))
-                    .foregroundStyle(SavyTheme.crimson)
+                    .foregroundStyle(SavyTheme.accent)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }

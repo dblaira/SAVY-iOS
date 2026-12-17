@@ -96,7 +96,13 @@ struct AIReplyView<Entry: AIExchangeHost>: View {
                 Section {
                     Button { withAnimation { showsSubmitted.toggle() } } label: {
                         HStack(spacing: 12) {
-                            Label("Respond", systemImage: "list.bullet.rectangle").foregroundStyle(SavyTheme.ink)
+                            Label {
+                                Text("Respond")
+                            } icon: {
+                                Image(systemName: "list.bullet.rectangle")
+                                    .foregroundStyle(SavyTheme.ink)
+                            }
+                            .foregroundStyle(SavyTheme.ink)
                             Spacer()
                             Text(exchange.followUp[1].isEmpty ? exchange.followUp[0] : exchange.followUp[1])
                                 .foregroundStyle(Brand.crimson).lineLimit(1)
@@ -119,7 +125,13 @@ struct AIReplyView<Entry: AIExchangeHost>: View {
                 if !unchanged.isEmpty {
                     Button { withAnimation { showsUnchanged.toggle() } } label: {
                         HStack(spacing: 12) {
-                            Label("Unchanged", systemImage: "equal.circle").foregroundStyle(SavyTheme.ink)
+                            Label {
+                                Text("Unchanged")
+                            } icon: {
+                                Image(systemName: "equal.circle")
+                                    .foregroundStyle(SavyTheme.ink)
+                            }
+                            .foregroundStyle(SavyTheme.ink)
                             Spacer()
                             Text(unchanged.count == 1 ? "1 answer" : "\(unchanged.count) answers")
                                 .foregroundStyle(Brand.crimson)
@@ -140,12 +152,17 @@ struct AIReplyView<Entry: AIExchangeHost>: View {
         .aiPageStyle(title: "Reply \(number)")
         .safeAreaInset(edge: .bottom) {
             Button { showsRespond = true } label: {
-                Label("Respond", systemImage: "list.bullet.rectangle")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(Brand.crimson, in: RoundedRectangle(cornerRadius: 14))
-                    .foregroundStyle(.white)
+                Label {
+                    Text("Respond")
+                } icon: {
+                    Image(systemName: "list.bullet.rectangle")
+                        .foregroundStyle(SavyTheme.onCrimson)
+                }
+                .font(.system(size: 17, weight: .semibold))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(SavyTheme.crimson, in: RoundedRectangle(cornerRadius: 14))
+                .foregroundStyle(SavyTheme.onCrimson)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
@@ -330,7 +347,13 @@ struct AISendToAISection<Entry: AIExchangeHost>: View {
                 }
                 Button { showsHistory = true } label: {
                     HStack(spacing: 12) {
-                        Label("History", systemImage: "clock").foregroundStyle(SavyTheme.ink)
+                        Label {
+                            Text("History")
+                        } icon: {
+                            Image(systemName: "clock")
+                                .foregroundStyle(SavyTheme.ink)
+                        }
+                        .foregroundStyle(SavyTheme.ink)
                         Spacer()
                         let count = entry.aiExchanges?.count ?? 0
                         Text(count == 1 ? "1 exchange" : "\(count) exchanges").foregroundStyle(Brand.crimson)
@@ -415,7 +438,7 @@ struct AIProviderChooser: View {
                     HStack(spacing: 6) {
                         Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
                             .font(.system(size: 16))
-                            .foregroundStyle(Brand.crimson)
+                            .foregroundStyle(chosen ? Brand.crimson : SavyTheme.ink)
                         Text(provider.rawValue)
                             .foregroundStyle(chosen ? Brand.crimson : SavyTheme.ink)
                     }
@@ -470,6 +493,7 @@ extension View {
             #endif
             .scrollContentBackground(.hidden)
             .background(SavyTheme.contentBackground.ignoresSafeArea())
+            .foregroundStyle(SavyTheme.ink)
             .tint(Brand.crimson)
             .savyPageTitle(title, color: SavyTheme.canvasHeading)
     }

@@ -91,7 +91,7 @@ private struct LoginView: View {
                         HStack {
                             if store.isWorking {
                                 ProgressView()
-                                    .tint(.white)
+                                    .tint(SavyTheme.onCrimson)
                             } else {
                                 Image(systemName: "arrow.right.circle.fill")
                             }
@@ -102,7 +102,7 @@ private struct LoginView: View {
                         .frame(maxWidth: .infinity, minHeight: 54)
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(SavyTheme.onCrimson)
                     .background(SavyTheme.crimson, in: RoundedRectangle(cornerRadius: 12))
                     .disabled(store.isWorking)
 
@@ -112,25 +112,25 @@ private struct LoginView: View {
                         }
                     }
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(SavyTheme.crimson)
+                    .foregroundStyle(SavyTheme.accent)
                     .disabled(store.isWorking || email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
                     Text("First time here? Continue creates your account. Returning? Continue signs you in.")
                         .font(.system(size: 14, weight: .regular, design: .serif))
-                        .foregroundStyle(.white.opacity(0.72))
+                        .foregroundStyle(SavyTheme.darkSand.opacity(0.75))
                         .fixedSize(horizontal: false, vertical: true)
 
                     if let message = store.message {
                         Text(message)
                             .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(SavyTheme.crimson)
+                            .foregroundStyle(SavyTheme.accent)
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
                     if !store.hasBackendConfiguration {
                         Text("Beliefs API is not configured in this build. Auth still works; live data may use seed content.")
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.65))
+                            .foregroundStyle(SavyTheme.darkSand.opacity(0.65))
                     }
                 }
             }
@@ -144,7 +144,7 @@ private struct LoginView: View {
     private var brandHeader: some View {
         Text("SAVY")
             .font(SavyTypography.displaySerif(54, weight: .bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(SavyTheme.heroTitle)
     }
 }
 
@@ -177,12 +177,12 @@ private struct ConfirmSignUpView: View {
                 store.cancelSignUpConfirmation()
             }
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(.white.opacity(0.72))
+            .foregroundStyle(SavyTheme.darkSand.opacity(0.75))
 
             if let message = store.message {
                 Text(message)
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(SavyTheme.crimson)
+                    .foregroundStyle(SavyTheme.accent)
             }
         }
     }
@@ -226,12 +226,12 @@ private struct ResetPasswordView: View {
                 store.cancelPasswordReset()
             }
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(.white.opacity(0.72))
+            .foregroundStyle(SavyTheme.darkSand.opacity(0.75))
 
             if let message = store.message {
                 Text(message)
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(SavyTheme.crimson)
+                    .foregroundStyle(SavyTheme.accent)
             }
         }
     }
@@ -247,7 +247,7 @@ private struct LockedView: View {
 
             Text("SAVY")
                 .font(SavyTypography.displaySerif(54, weight: .bold))
-                .foregroundStyle(SavyTheme.crimson)
+                .foregroundStyle(SavyTheme.heroTitle)
 
             Button {
                 Task {
@@ -268,7 +268,7 @@ private struct LockedView: View {
                 .frame(maxWidth: .infinity, minHeight: 56)
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.white)
+            .foregroundStyle(SavyTheme.onCrimson)
             .background(SavyTheme.crimson, in: RoundedRectangle(cornerRadius: 12))
             .disabled(store.isWorking || !store.canUseFaceID)
 
@@ -276,19 +276,19 @@ private struct LockedView: View {
                 Text(email)
                     .font(.system(size: 15, weight: .bold))
                     .tracking(1.4)
-                    .foregroundStyle(Brand.tabActive)
+                    .foregroundStyle(SavyTheme.adaptive(dark: 0xC2A887, light: 0x2E2716))
             }
 
             Button("Use password instead") {
                 store.usePasswordInstead()
             }
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(Brand.tabActive)
+            .foregroundStyle(SavyTheme.adaptive(dark: 0x9A876E, light: 0x2E2716))
 
             if let message = store.message {
                 Text(message)
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(SavyTheme.crimson)
+                    .foregroundStyle(SavyTheme.accent)
             }
 
             Spacer()
@@ -297,9 +297,9 @@ private struct LockedView: View {
         .background(
             LinearGradient(
                 stops: [
-                    .init(color: Brand.cream, location: 0),
-                    .init(color: Brand.cream, location: 0.25),
-                    .init(color: SavyTheme.bottomNavTan, location: 1),
+                    .init(color: SavyTheme.adaptive(dark: 0x040B16, light: 0xF3EAD5), location: 0),
+                    .init(color: SavyTheme.adaptive(dark: 0x08172D, light: 0xF3EAD5), location: 0.25),
+                    .init(color: SavyTheme.adaptive(dark: 0x091628, light: 0xCCB394), location: 1),
                 ],
                 startPoint: .top,
                 endPoint: .bottom
@@ -319,7 +319,7 @@ private func authForm<Content: View>(
         VStack(alignment: .leading, spacing: 28) {
             Text(title)
                 .font(SavyTypography.displaySerif(34, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(SavyTheme.darkSand)
 
             VStack(alignment: .leading, spacing: 16) {
                 content()
@@ -327,7 +327,7 @@ private func authForm<Content: View>(
                 Text(instructions)
                     .font(.system(size: 17, weight: .regular, design: .serif))
                     .lineSpacing(4)
-                    .foregroundStyle(.white.opacity(0.72))
+                    .foregroundStyle(SavyTheme.darkSand.opacity(0.75))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -343,7 +343,7 @@ private func primaryButtonLabel(_ title: String) -> some View {
     Text(title)
         .font(.system(size: 17, weight: .bold))
         .frame(maxWidth: .infinity, minHeight: 54)
-        .foregroundStyle(.white)
+        .foregroundStyle(SavyTheme.onCrimson)
         .background(SavyTheme.crimson, in: RoundedRectangle(cornerRadius: 12))
 }
 
@@ -355,7 +355,10 @@ private extension View {
             .padding(.horizontal, 16)
             .frame(minHeight: 52)
             .background(SavyTheme.paperAccent, in: RoundedRectangle(cornerRadius: 10))
-            .environment(\.colorScheme, .light)
+            .overlay(
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(SavyTheme.surfaceBorder, lineWidth: 1)
+            )
             .foregroundStyle(SavyTheme.ink)
     }
 }

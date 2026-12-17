@@ -115,7 +115,7 @@ struct SavyCarouselDetailPills: View {
                     .overlay {
                         if colorScheme == .dark {
                             Capsule()
-                                .strokeBorder(.white.opacity(0.08), lineWidth: 0.75)
+                                .strokeBorder(Color(hex: 0xC2A887).opacity(0.14), lineWidth: 0.75)
                         }
                     }
                     .accessibilityElement(children: .ignore)

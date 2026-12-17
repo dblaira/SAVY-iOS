@@ -46,6 +46,7 @@ struct StoryFormView: View {
             }
             .scrollContentBackground(.hidden)
             .background(SavyTheme.contentBackground.ignoresSafeArea())
+            .foregroundStyle(SavyTheme.ink)
             .tint(Brand.crimson)
             .savyPageTitle(story.headline, color: SavyTheme.sheetHeaderTitle)
             .toolbar {
@@ -142,7 +143,13 @@ struct StoryFormView: View {
             Button {
                 copy(story.trimmedBody)
             } label: {
-                Label("Copy the body", systemImage: "doc.on.doc").foregroundStyle(Brand.crimson)
+                Label {
+                    Text("Copy the body")
+                } icon: {
+                    Image(systemName: "doc.on.doc")
+                        .foregroundStyle(Brand.crimson)
+                }
+                .foregroundStyle(Brand.crimson)
             }
             .disabled(story.trimmedBody.isEmpty)
             .accessibilityIdentifier("CopyStoryBody")
@@ -151,7 +158,13 @@ struct StoryFormView: View {
                 let parts = [story.trimmedTitle, story.trimmedSubtitle].filter { !$0.isEmpty }
                 copy(parts.joined(separator: "\n"))
             } label: {
-                Label("Copy the title and subtitle", systemImage: "doc.on.doc").foregroundStyle(Brand.crimson)
+                Label {
+                    Text("Copy the title and subtitle")
+                } icon: {
+                    Image(systemName: "doc.on.doc")
+                        .foregroundStyle(Brand.crimson)
+                }
+                .foregroundStyle(Brand.crimson)
             }
             .disabled(story.trimmedTitle.isEmpty && story.trimmedSubtitle.isEmpty)
         } header: { sectionHeader("Send") }

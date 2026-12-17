@@ -208,7 +208,7 @@ struct ConnectionView: View {
                     Image(systemName: "plus.circle.fill")
                         .font(.system(size: 26, weight: .bold))
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, SavyTheme.accent)
+                        .foregroundStyle(SavyTheme.onCrimson, SavyTheme.crimson)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -361,7 +361,7 @@ struct ConnectionView: View {
             SavySwipeAction(title: isPinned(card) ? "Unpin" : "Pin", icon: "pin", bg: Brand.tileBlue) {
                 togglePin(card)
             },
-            SavySwipeAction(title: "Delete", icon: "trash", bg: Color(hex: 0xB00124)) {
+            SavySwipeAction(title: "Delete", icon: "trash", bg: Brand.darkRed) {
                 let saved: Bool
                 switch card {
                 case .entry(let entry): saved = store.delete(entry)

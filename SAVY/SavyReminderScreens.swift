@@ -334,7 +334,7 @@ struct SavyReminderKindTabScreen: View {
         [
             SavySwipeAction(title: "Done", icon: "checkmark", bg: SavyTheme.bottomNavTan, fg: SavyTheme.deepNavy) { store.complete(reminder) },
             SavySwipeAction(title: reminder.pinned ? "Unpin" : "Pin", icon: "pin", bg: Brand.tileBlue) { store.togglePin(reminder) },
-            SavySwipeAction(title: "Delete", icon: "trash", bg: Color(hex: 0xB00124)) { store.delete(reminder) },
+            SavySwipeAction(title: "Delete", icon: "trash", bg: Brand.darkRed) { store.delete(reminder) },
         ]
     }
 
@@ -378,7 +378,7 @@ struct SavySwipeAction: Identifiable {
     let title: String
     let icon: String
     let bg: Color
-    var fg: Color = .white
+    var fg: Color = SavyTheme.onCrimson
     let run: () -> Void
 }
 
@@ -565,10 +565,10 @@ struct SavyUpNextCardRow<Content: View>: View {
         }
         .padding(.vertical, 4)
         .padding(.horizontal, 2)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .background(SavyTheme.cardSurface, in: RoundedRectangle(cornerRadius: 12))
         .overlay {
             RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(SavyTheme.crimson.opacity(0.55))
+                .strokeBorder(SavyTheme.accent.opacity(0.55))
                 .allowsHitTesting(false)
         }
     }
@@ -598,7 +598,7 @@ struct SavyUpNextCardRow<Content: View>: View {
         } label: {
             Image(systemName: icon)
                 .font(.system(size: 17, weight: .heavy))
-                .foregroundStyle(SavyTheme.crimson)
+                .foregroundStyle(SavyTheme.accent)
                 .frame(width: 40, height: 34)
                 .contentShape(Rectangle())
         }
@@ -880,10 +880,10 @@ enum SavyReminderCardAppearance {
             )
         default:
             return (
-                SavyTheme.adaptive(dark: 0xC2A887, light: 0xCCB394),
-                SavyTheme.deepNavy,
-                SavyTheme.adaptive(dark: 0x820E28, light: 0xE60E44),
-                SavyTheme.adaptive(dark: 0xD4BD9E, light: 0xFFFFFF, darkAlpha: 0.35, lightAlpha: 0.08)
+                SavyTheme.adaptive(dark: 0x171715, light: 0xCCB394),
+                SavyTheme.adaptive(dark: 0xC2A887, light: 0x08172D),
+                SavyTheme.adaptive(dark: 0xA82438, light: 0xE60E44),
+                SavyTheme.adaptive(dark: 0x7D6B56, light: 0xFFFFFF, darkAlpha: 0.45, lightAlpha: 0.08)
             )
         }
     }
@@ -912,7 +912,7 @@ struct SavyBandCard: View {
     var detail: SavyCardDetail = .minimal
     var isCompact: Bool = false
     var minimumHeight: CGFloat? = nil
-    var border: Color = .white.opacity(0.08)
+    var border: Color = SavyTheme.adaptive(dark: 0x2C4363, light: 0xFFFFFF, darkAlpha: 0.85, lightAlpha: 0.08)
     var secondaryLineLimit: Int = 1
     var titleAccessibilityIdentifier: String? = nil
     var referenceText: String? = nil
@@ -1058,7 +1058,7 @@ struct SavyReminderBandCard: View {
     let bg: Color
     let fg: Color
     let accent: Color
-    var border: Color = .white.opacity(0.08)
+    var border: Color = SavyTheme.adaptive(dark: 0x2C4363, light: 0xFFFFFF, darkAlpha: 0.85, lightAlpha: 0.08)
     var title: String? = nil
     var detail: SavyCardDetail = .minimal
     var showsSchedule: Bool = true

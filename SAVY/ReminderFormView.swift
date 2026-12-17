@@ -100,6 +100,7 @@ struct ReminderFormView: View {
             #endif
             .scrollContentBackground(.hidden)
             .background(SavyTheme.contentBackground.ignoresSafeArea())
+            .foregroundStyle(SavyTheme.ink)
             .accessibilityIdentifier(connectionMode ? "connectionEntryForm" : "sharedEntryForm")
             .tint(Brand.crimson)
             // The keyboard row sits on top of the keyboard while any box has the cursor.
@@ -309,8 +310,13 @@ struct ReminderFormView: View {
         Section {
             Button { showsSchedule = true } label: {
                 HStack(spacing: 12) {
-                    Label("Date", systemImage: "calendar")
-                        .foregroundStyle(SavyTheme.ink)
+                    Label {
+                        Text("Date")
+                    } icon: {
+                        Image(systemName: "calendar")
+                            .foregroundStyle(SavyTheme.ink)
+                    }
+                    .foregroundStyle(SavyTheme.ink)
                     Spacer()
                     Text(r.whenLabel ?? "Choose a date")
                         .foregroundStyle(Brand.crimson)
@@ -323,7 +329,13 @@ struct ReminderFormView: View {
             .accessibilityIdentifier("openSchedule")
             if r.schedule?.invitees?.isEmpty == false {
                 Button { commit(sendInvitations: true) } label: {
-                    Label("Save & Send Invitations", systemImage: "envelope")
+                    Label {
+                        Text("Save & Send Invitations")
+                    } icon: {
+                        Image(systemName: "envelope")
+                            .foregroundStyle(Brand.crimson)
+                    }
+                    .foregroundStyle(Brand.crimson)
                 }
                 .disabled(isSaving)
                 .accessibilityIdentifier("sendScheduleInvitations")
@@ -346,9 +358,14 @@ struct ReminderFormView: View {
     private var postThemeSection: some View {
         Section {
             if connectionMode {
-                Label(selectedPostTheme.name, systemImage: selectedPostTheme.questions.first?.symbol ?? "lightbulb")
-                    .foregroundStyle(Brand.crimson)
-                    .accessibilityIdentifier("connectionTheme")
+                Label {
+                    Text(selectedPostTheme.name)
+                } icon: {
+                    Image(systemName: selectedPostTheme.questions.first?.symbol ?? "lightbulb")
+                        .foregroundStyle(Brand.crimson)
+                }
+                .foregroundStyle(Brand.crimson)
+                .accessibilityIdentifier("connectionTheme")
             } else {
                 #if targetEnvironment(macCatalyst)
                 MacFormMenu(
@@ -904,8 +921,13 @@ struct ReminderFormView: View {
                 }
                 Button { showsAIHistory = true } label: {
                     HStack(spacing: 12) {
-                        Label("History", systemImage: "clock")
-                            .foregroundStyle(SavyTheme.ink)
+                        Label {
+                            Text("History")
+                        } icon: {
+                            Image(systemName: "clock")
+                                .foregroundStyle(SavyTheme.ink)
+                        }
+                        .foregroundStyle(SavyTheme.ink)
                         Spacer()
                         Text(Self.exchangeCount(r.aiExchanges?.count ?? 0))
                             .foregroundStyle(Brand.crimson)
@@ -1007,7 +1029,7 @@ struct ReminderFormView: View {
         .padding(.horizontal, 6)
         .frame(maxWidth: .infinity)
         .frame(height: 40)
-        .background(.bar)
+        .background(SavyTheme.cardSurface)
         .overlay(alignment: .top) { Divider() }
     }
 
@@ -1142,7 +1164,13 @@ struct ReminderFormView: View {
         let hasPickedImage = pickedImage != nil
 
         return HStack {
-            Label("Image", systemImage: "photo")
+            Label {
+                Text("Image")
+            } icon: {
+                Image(systemName: "photo")
+                    .foregroundStyle(SavyTheme.ink)
+            }
+            .foregroundStyle(SavyTheme.ink)
             Spacer()
             if let img = pickedImage {
                 Image(uiImage: img).resizable().scaledToFill()
@@ -1250,7 +1278,13 @@ struct ReminderFormView: View {
 
     private var tagsEditor: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("Tags", systemImage: "tag")
+            Label {
+                Text("Tags")
+            } icon: {
+                Image(systemName: "tag")
+                    .foregroundStyle(SavyTheme.ink)
+            }
+            .foregroundStyle(SavyTheme.ink)
             HStack {
                 TextField("Add a tag", text: $tagDraft)
                     .focused($focusedField, equals: .tag)
@@ -1304,10 +1338,10 @@ struct ReminderFormView: View {
                     HStack(spacing: 6) {
                         ForEach(r.tags, id: \.self) { tag in
                             HStack(spacing: 4) {
-                                Text(tag).font(.system(size: 15, weight: .semibold))
+                                Text(tag).font(.system(size: 15, weight: .semibold)).foregroundStyle(SavyTheme.ink)
                                 Button { r.tags.removeAll { $0 == tag } } label: {
                                     Image(systemName: "xmark.circle.fill")
-                                }.foregroundStyle(.secondary)
+                                }.foregroundStyle(SavyTheme.secondaryText)
                             }
                             .padding(.vertical, 5).padding(.horizontal, 10)
                             .background(SavyTheme.adaptive(dark: 0x1E3756, light: 0xEBEBEB)).clipShape(Capsule())
@@ -1322,13 +1356,13 @@ struct ReminderFormView: View {
         Section {
             ForEach($subtasks) { $sub in
                 HStack {
-                    Image(systemName: "circle").foregroundStyle(.secondary)
+                    Image(systemName: "circle").foregroundStyle(SavyTheme.secondaryText)
                     TextField("Step", text: $sub.title)
                         .focused($focusedField, equals: .step(sub.id))
                     Button { subtasks.removeAll { $0.id == sub.id } } label: {
                         Image(systemName: "minus.circle.fill")
                     }
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SavyTheme.secondaryText)
                     .accessibilityIdentifier("removeStep")
                 }
             }

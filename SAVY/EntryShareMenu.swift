@@ -19,7 +19,7 @@ struct EntryShareMenu: View {
             symbol.glassEffect(.regular.interactive(), in: Circle())
         } else {
             symbol
-                .background(.regularMaterial, in: Circle())
+                .background(SavyTheme.cardSurface, in: Circle())
                 .overlay(Circle().stroke(SavyTheme.surfaceBorder, lineWidth: 0.5))
         }
     }

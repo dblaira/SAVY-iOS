@@ -548,7 +548,7 @@ struct SavyCowboyAIAnswerView: View {
                         Text("COWBOYAI")
                             .font(SavyTheme.readingLabel(12))
                             .tracking(1.6)
-                            .foregroundStyle(SavyTheme.crimson)
+                            .foregroundStyle(SavyTheme.accent)
                         Text("What changes now")
                             .font(SavyTheme.readingTitle(30))
                             .foregroundStyle(SavyTheme.ink)
@@ -562,7 +562,7 @@ struct SavyCowboyAIAnswerView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Answer")
                             .font(SavyTheme.readingTitle(22))
-                            .foregroundStyle(SavyTheme.crimson)
+                            .foregroundStyle(SavyTheme.accent)
                         Text(answer.finalAnswer)
                             .font(SavyTheme.readingBody(18))
                             .foregroundStyle(SavyTheme.ink)
@@ -574,12 +574,15 @@ struct SavyCowboyAIAnswerView: View {
                         keptInNotes = true
                         SavyHapticFeedback.primaryImpact()
                     } label: {
-                        Label(
-                            keptInNotes ? "Kept in notes" : "Keep in notes",
-                            systemImage: keptInNotes ? "checkmark.circle.fill" : "square.and.pencil"
-                        )
+                        let keepColor = SavyTheme.adaptive(dark: 0xC2A887, light: 0xF3EAD5)
+                        Label {
+                            Text(keptInNotes ? "Kept in notes" : "Keep in notes")
+                        } icon: {
+                            Image(systemName: keptInNotes ? "checkmark.circle.fill" : "square.and.pencil")
+                                .foregroundStyle(keepColor)
+                        }
                         .font(SavyTheme.readingTitle(17))
-                        .foregroundStyle(SavyTheme.adaptive(dark: 0xC2A887, light: 0xF3EAD5))
+                        .foregroundStyle(keepColor)
                         .frame(maxWidth: .infinity, minHeight: 54)
                         .background(SavyTheme.deepNavy, in: RoundedRectangle(cornerRadius: 12))
                         .overlay(
@@ -604,7 +607,7 @@ struct SavyCowboyAIAnswerView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
-                        .foregroundStyle(SavyTheme.crimson)
+                        .foregroundStyle(SavyTheme.accent)
                 }
             }
         }

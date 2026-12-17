@@ -323,11 +323,15 @@ struct SavyCardTitleText: View {
                     .padding(.vertical, 2)
                     .background(
                         RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .fill(showsRevealChrome ? Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.08) : .clear)
+                            .fill(showsRevealChrome
+                                ? (colorScheme == .dark ? SavyTheme.darkSand.opacity(0.12) : Color.primary.opacity(0.08))
+                                : .clear)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .strokeBorder(showsRevealChrome ? Color.primary.opacity(colorScheme == .dark ? 0.36 : 0.32) : .clear, lineWidth: 1)
+                            .strokeBorder(showsRevealChrome
+                                ? (colorScheme == .dark ? SavyTheme.darkSand.opacity(0.38) : Color.primary.opacity(0.32))
+                                : .clear, lineWidth: 1)
                     )
                     .overlay(alignment: cueAlignment) {
                         if showsRevealChrome {

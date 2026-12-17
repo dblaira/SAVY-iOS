@@ -73,6 +73,7 @@ struct ReminderScheduleView: View {
             }
             .scrollContentBackground(.hidden)
             .background(SavyTheme.contentBackground.ignoresSafeArea())
+            .foregroundStyle(SavyTheme.ink)
             .tint(Brand.crimson)
             .accessibilityIdentifier("scheduleForm")
             .environment(\.timeZone, schedule.calendar.timeZone)
@@ -189,7 +190,7 @@ struct ReminderScheduleView: View {
             if schedule.alert == .hourly {
                 Text("Every hour until \(hourlyEndLabel)")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(SavyTheme.secondaryText)
                     .accessibilityIdentifier("scheduleHourlySummary")
             }
             Picker("Travel Time", selection: $schedule.travelTimeMinutes) {
@@ -375,7 +376,7 @@ struct ReminderScheduleView: View {
                     if loadingCalendars {
                         ProgressView()
                     } else if let calendarError {
-                        Text(calendarError).foregroundStyle(.secondary)
+                        Text(calendarError).foregroundStyle(SavyTheme.secondaryText)
                     } else {
                         ForEach(calendarChoices) { choice in
                             calendarChoice(choice.title, identifier: choice.id)

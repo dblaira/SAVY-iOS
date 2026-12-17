@@ -548,8 +548,8 @@ final class CowboyNaturalVoiceController: NSObject, ObservableObject, AVAudioPla
 
 struct CowboyVoiceRateControl: View {
     @ObservedObject var controller: CowboyNaturalVoiceController
-    var labelColor: Color = SavyTheme.deepNavy
-    var accentColor: Color = SavyTheme.crimson
+    var labelColor: Color = SavyTheme.ink
+    var accentColor: Color = SavyTheme.accent
 
     var body: some View {
         VStack(spacing: 7) {
@@ -591,16 +591,21 @@ struct CowboyNaturalVoicePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Label("LISTEN WITH COWBOY AI", systemImage: "waveform")
-                    .font(SavyTheme.readingLabel(12))
-                    .tracking(1.3)
-                    .foregroundStyle(SavyTheme.crimson)
+                Label {
+                    Text("LISTEN WITH COWBOY AI")
+                } icon: {
+                    Image(systemName: "waveform")
+                        .foregroundStyle(SavyTheme.accent)
+                }
+                .font(SavyTheme.readingLabel(12))
+                .tracking(1.3)
+                .foregroundStyle(SavyTheme.accent)
 
                 Spacer(minLength: 8)
 
                 Text(voice.statusLabel)
                     .font(SavyTheme.readingBody(11))
-                    .foregroundStyle(SavyTheme.deepNavy.opacity(0.62))
+                    .foregroundStyle(SavyTheme.secondaryText)
                     .multilineTextAlignment(.trailing)
             }
 
@@ -609,11 +614,20 @@ struct CowboyNaturalVoicePanel: View {
                     SavyHapticFeedback.selection()
                     voice.toggle(text: text)
                 } label: {
-                    Label(voice.buttonTitle, systemImage: voice.buttonSymbol)
-                        .font(SavyTheme.readingTitle(17))
-                        .foregroundStyle(Brand.cream)
-                        .frame(maxWidth: .infinity, minHeight: 54)
-                        .background(SavyTheme.deepNavy, in: RoundedRectangle(cornerRadius: 12))
+                    Label {
+                        Text(voice.buttonTitle)
+                    } icon: {
+                        Image(systemName: voice.buttonSymbol)
+                            .foregroundStyle(SavyTheme.onCrimson)
+                    }
+                    .font(SavyTheme.readingTitle(17))
+                    .foregroundStyle(SavyTheme.onCrimson)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .background(SavyTheme.adaptive(dark: 0x132740, light: 0x08172D), in: RoundedRectangle(cornerRadius: 12))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(SavyTheme.surfaceBorder, lineWidth: 1)
+                    )
                 }
                 .buttonStyle(.plain)
                 .disabled(voice.isWorking || !hasText)
@@ -625,7 +639,7 @@ struct CowboyNaturalVoicePanel: View {
                     } label: {
                         Image(systemName: "stop.fill")
                             .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(Brand.cream)
+                            .foregroundStyle(SavyTheme.onCrimson)
                             .frame(width: 54, height: 54)
                             .background(Brand.darkRed, in: RoundedRectangle(cornerRadius: 12))
                     }
@@ -639,14 +653,14 @@ struct CowboyNaturalVoicePanel: View {
             if let error = voice.errorMessage {
                 Text(error)
                     .font(SavyTheme.readingBody(12))
-                    .foregroundStyle(Brand.darkRed)
+                    .foregroundStyle(SavyTheme.accent)
             }
         }
         .padding(16)
-        .background(Brand.tan.opacity(0.72), in: RoundedRectangle(cornerRadius: 14))
+        .background(SavyTheme.adaptive(dark: 0x171715, light: 0xD5C194, darkAlpha: 1, lightAlpha: 0.72), in: RoundedRectangle(cornerRadius: 14))
         .overlay {
             RoundedRectangle(cornerRadius: 14)
-                .stroke(SavyTheme.crimson.opacity(0.22), lineWidth: 1)
+                .stroke(SavyTheme.surfaceBorder, lineWidth: 1)
         }
         .onDisappear { voice.stop() }
     }
@@ -980,11 +994,11 @@ struct PersonalAuthorityReviewView: View {
                     Text("COWBOY AI")
                         .font(SavyTheme.readingLabel(13))
                         .tracking(2.2)
-                        .foregroundStyle(SavyTheme.crimson)
+                        .foregroundStyle(SavyTheme.accent)
 
                     Text("Confirm what\nyou said.")
                         .font(SavyTypography.displaySerif(52, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(SavyTheme.darkSand)
                         .lineSpacing(-6)
                         .minimumScaleFactor(0.8)
                 }
@@ -996,9 +1010,10 @@ struct PersonalAuthorityReviewView: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 18, weight: .heavy))
-                        .foregroundStyle(SavyTheme.deepNavy)
+                        .foregroundStyle(SavyTheme.darkSand)
                         .frame(width: 48, height: 48)
-                        .background(Brand.cream, in: Circle())
+                        .background(Color(hex: 0x132740), in: Circle())
+                        .overlay(Circle().stroke(Color(hex: 0x2C4363), lineWidth: 1))
                 }
                 .accessibilityLabel("Close Cowboy AI confirmation list")
             }
@@ -1007,7 +1022,7 @@ struct PersonalAuthorityReviewView: View {
                 Image("RetroSignals")
                     .resizable()
                     .scaledToFit()
-                    .background(Color(hex: 0xECEBE2))
+                    .background(Color(hex: 0x132740))
                     .clipShape(RoundedRectangle(cornerRadius: 18))
 
                 Image("HarnessedHat")
@@ -1015,14 +1030,14 @@ struct PersonalAuthorityReviewView: View {
                     .scaledToFit()
                     .frame(width: 66, height: 66)
                     .padding(5)
-                    .background(Brand.cream, in: Circle())
+                    .background(Color(hex: 0x132740), in: Circle())
                     .overlay(Circle().stroke(SavyTheme.deepNavy, lineWidth: 5))
                     .padding(12)
             }
 
             Text("“If I’ve said it, then it is approved.”")
                 .font(SavyTypography.displaySerif(27, weight: .bold))
-                .foregroundStyle(Brand.cream)
+                .foregroundStyle(SavyTheme.darkSand)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 20)
@@ -1035,46 +1050,46 @@ struct PersonalAuthorityReviewView: View {
             HStack(alignment: .lastTextBaseline, spacing: 10) {
                 Text("\(Int((store.progress * 100).rounded()))%")
                     .font(SavyTypography.displaySerif(74, weight: .bold))
-                    .foregroundStyle(SavyTheme.crimson)
+                    .foregroundStyle(SavyTheme.accent)
                 Text("DECIDED")
                     .font(SavyTheme.readingLabel(13))
                     .tracking(1.5)
-                    .foregroundStyle(SavyTheme.deepNavy)
+                    .foregroundStyle(SavyTheme.darkSand)
                     .padding(.bottom, 11)
             }
 
             ProgressView(value: store.progress)
-                .tint(SavyTheme.crimson)
+                .tint(SavyTheme.accent)
                 .scaleEffect(x: 1, y: 2.5, anchor: .center)
 
             HStack(spacing: 8) {
-                decisionMetric(store.approvedCount, "APPROVED", SavyTheme.crimson)
-                decisionMetric(store.disapprovedCount, "DISAPPROVED", SavyTheme.deepNavy)
-                decisionMetric(store.waitingCount, "WAITING", Color(hex: 0xE66F24))
+                decisionMetric(store.approvedCount, "APPROVED", SavyTheme.accent)
+                decisionMetric(store.disapprovedCount, "DISAPPROVED", SavyTheme.darkSand)
+                decisionMetric(store.waitingCount, "WAITING", Color(hex: 0x9A876E))
             }
 
             HStack(alignment: .top, spacing: 14) {
                 conferenceMetric(
                     count: readyCount,
                     label: "DIRECT\nMESSAGES",
-                    color: SavyTheme.crimson,
+                    color: SavyTheme.accent,
                     scale: 1
                 )
 
                 conferenceMetric(
                     count: sourceCheckCount,
                     label: "CHECK\nSOURCE",
-                    color: Color(hex: 0xE66F24),
+                    color: Color(hex: 0x9A876E),
                     scale: 0.78
                 )
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: "scissors")
-                    .foregroundStyle(SavyTheme.deepNavy)
+                    .foregroundStyle(SavyTheme.darkSand)
                 Text("\(cleanedPrefixCount) Cursor system prefixes removed")
                     .font(SavyTheme.readingTitle(15))
-                    .foregroundStyle(SavyTheme.deepNavy)
+                    .foregroundStyle(SavyTheme.darkSand)
             }
 
             Text("The cleanup count overlaps the two groups above. Your words after each injected prefix remain intact.")
@@ -1083,7 +1098,7 @@ struct PersonalAuthorityReviewView: View {
         }
         .padding(.horizontal, 22)
         .padding(.vertical, 22)
-        .background(Brand.tan)
+        .background(Color(hex: 0x132740))
         .overlay(alignment: .bottom) {
             Rectangle().fill(SavyTheme.crimson).frame(height: 5)
         }
@@ -1096,7 +1111,7 @@ struct PersonalAuthorityReviewView: View {
                 .foregroundStyle(color)
             Text(label)
                 .font(SavyTheme.readingLabel(9))
-                .foregroundStyle(SavyTheme.deepNavy)
+                .foregroundStyle(Color(hex: 0x9A876E))
                 .minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1116,7 +1131,7 @@ struct PersonalAuthorityReviewView: View {
             Text(label)
                 .font(SavyTheme.readingLabel(12))
                 .tracking(1.2)
-                .foregroundStyle(SavyTheme.deepNavy)
+                .foregroundStyle(Color(hex: 0x9A876E))
         }
         .frame(maxWidth: .infinity, minHeight: 110, alignment: .bottomLeading)
     }
@@ -1126,7 +1141,7 @@ struct PersonalAuthorityReviewView: View {
         if let error = store.loadError {
             Text(error)
                 .font(SavyTheme.readingTitle(20))
-                .foregroundStyle(Brand.cream)
+                .foregroundStyle(SavyTheme.darkSand)
                 .padding(28)
         } else {
             VStack(alignment: .leading, spacing: 16) {
@@ -1134,11 +1149,11 @@ struct PersonalAuthorityReviewView: View {
                     Text("ONLY THE UNCERTAIN 70 REMAIN")
                         .font(SavyTheme.readingLabel(13))
                         .tracking(1.7)
-                        .foregroundStyle(Brand.tan)
+                        .foregroundStyle(Color(hex: 0x9A876E))
 
                     Text("Your \(readyCount) direct messages are already approved. Only \(sourceCheckCount) statements containing outside material remain to confirm.")
                         .font(SavyTheme.readingBody(15))
-                        .foregroundStyle(Brand.cream.opacity(0.82))
+                        .foregroundStyle(SavyTheme.darkSand.opacity(0.82))
                 }
 
                 HStack(spacing: 12) {
@@ -1152,19 +1167,19 @@ struct PersonalAuthorityReviewView: View {
                     }
                     Spacer()
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(SavyTheme.darkSand)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 68)
                 .background(SavyTheme.crimson, in: RoundedRectangle(cornerRadius: 14))
                 .accessibilityIdentifier("personalAuthorityDirectMessagesApproved")
 
                 TextField("Search your words, source, or number", text: $searchText)
-                    .environment(\.colorScheme, .light)
                     .font(SavyTheme.readingBody(16))
-                    .foregroundStyle(SavyTheme.deepNavy)
+                    .foregroundStyle(SavyTheme.darkSand)
                     .padding(.horizontal, 16)
                     .frame(minHeight: 52)
-                    .background(Brand.cream, in: RoundedRectangle(cornerRadius: 12))
+                    .background(Color(hex: 0x132740), in: RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(hex: 0x2C4363), lineWidth: 1))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
 
@@ -1180,11 +1195,11 @@ struct PersonalAuthorityReviewView: View {
                 HStack {
                     Text("\(visibleCandidates.count) shown")
                         .font(SavyTheme.readingLabel(12))
-                        .foregroundStyle(Brand.tan)
+                        .foregroundStyle(Color(hex: 0x9A876E))
                     Spacer()
                     Text("Decide here or tap words to read")
                         .font(SavyTheme.readingBody(12))
-                        .foregroundStyle(Brand.cream.opacity(0.68))
+                        .foregroundStyle(SavyTheme.darkSand.opacity(0.68))
                 }
 
                 LazyVStack(spacing: 12) {
@@ -1207,12 +1222,12 @@ struct PersonalAuthorityReviewView: View {
             Text(option.title)
                 .font(SavyTheme.readingLabel(12))
                 .tracking(1.1)
-                .foregroundStyle(filter == option ? SavyTheme.deepNavy : Brand.cream)
+                .foregroundStyle(filter == option ? SavyTheme.darkSand : Color(hex: 0x9A876E))
                 .padding(.horizontal, 15)
                 .frame(minHeight: 42)
-                .background(filter == option ? Brand.tan : SavyTheme.deepNavy.opacity(0.18))
+                .background(filter == option ? SavyTheme.crimson : Color(hex: 0x132740))
                 .clipShape(Capsule())
-                .overlay(Capsule().stroke(Brand.tan.opacity(0.48), lineWidth: 1))
+                .overlay(Capsule().stroke(Color(hex: 0x2C4363), lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
@@ -1229,7 +1244,7 @@ struct PersonalAuthorityReviewView: View {
                 VStack(alignment: .leading, spacing: 12) {
                 SavyCardTitleText(card: cardTitle)
                     .font(SavyTypography.displaySerif(21, weight: .bold))
-                    .foregroundStyle(SavyTheme.ink)
+                    .foregroundStyle(SavyTheme.darkSand)
                     .multilineTextAlignment(.leading)
                     .lineLimit(5)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1237,7 +1252,7 @@ struct PersonalAuthorityReviewView: View {
                 HStack(spacing: 9) {
                     Text("#\(candidate.index)")
                         .font(SavyTheme.readingLabel(12))
-                        .foregroundStyle(SavyTheme.deepNavy)
+                        .foregroundStyle(Color(hex: 0x9A876E))
 
                     Text(candidate.sourceLabel.uppercased())
                         .font(SavyTheme.readingLabel(11))
@@ -1246,30 +1261,38 @@ struct PersonalAuthorityReviewView: View {
                     Spacer()
 
                     if let decision, decision == .mine || decision == .evidenceOnly {
-                        Label(
-                            decision == .mine ? "APPROVED" : "DISAPPROVED",
-                            systemImage: decision == .mine ? "checkmark.circle.fill" : "xmark.circle.fill"
-                        )
+                        let statusColor = decision == .mine ? SavyTheme.accent : Color(hex: 0x9A876E)
+                        Label {
+                            Text(decision == .mine ? "APPROVED" : "DISAPPROVED")
+                        } icon: {
+                            Image(systemName: decision == .mine ? "checkmark.circle.fill" : "xmark.circle.fill")
+                                .foregroundStyle(statusColor)
+                        }
                         .font(SavyTheme.readingLabel(10))
-                        .foregroundStyle(decision == .mine ? SavyTheme.crimson : SavyTheme.deepNavy)
+                        .foregroundStyle(statusColor)
                     } else if candidate.containsInjectedSystemPrefix {
-                        Label("PREFIX CLEANED", systemImage: "scissors")
-                            .font(SavyTheme.readingLabel(10))
-                            .foregroundStyle(SavyTheme.deepNavy)
+                        Label {
+                            Text("PREFIX CLEANED")
+                        } icon: {
+                            Image(systemName: "scissors")
+                                .foregroundStyle(Color(hex: 0x9A876E))
+                        }
+                        .font(SavyTheme.readingLabel(10))
+                        .foregroundStyle(Color(hex: 0x9A876E))
                     }
                 }
 
                 HStack(spacing: 7) {
                     Circle()
-                        .fill(needsCheck ? Color(hex: 0xE66F24) : SavyTheme.crimson)
+                        .fill(needsCheck ? Color(hex: 0x9A876E) : SavyTheme.accent)
                         .frame(width: 8, height: 8)
                     Text(candidate.conferenceStatus.title)
                         .font(SavyTheme.readingLabel(11))
-                        .foregroundStyle(needsCheck ? Color(hex: 0xA44314) : SavyTheme.crimson)
+                        .foregroundStyle(needsCheck ? Color(hex: 0x9A876E) : SavyTheme.accent)
                     Spacer()
                     Image(systemName: "arrow.up.right")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(SavyTheme.deepNavy)
+                        .foregroundStyle(SavyTheme.darkSand)
                 }
                 }
             }
@@ -1279,7 +1302,8 @@ struct PersonalAuthorityReviewView: View {
         }
         .padding(17)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Brand.cream, in: RoundedRectangle(cornerRadius: 14))
+        .background(Color(hex: 0x132740), in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(hex: 0x2C4363), lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .accessibilityIdentifier("personalAuthorityCandidateRow\(candidate.index)")
     }
@@ -1302,13 +1326,13 @@ struct PersonalAuthorityReviewView: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 15, weight: .heavy))
                     .frame(width: 40, height: 40)
-                    .background(SavyTheme.deepNavy.opacity(0.1), in: Circle())
+                    .background(Color(hex: 0x132740), in: Circle())
             }
         }
-        .foregroundStyle(SavyTheme.deepNavy)
+        .foregroundStyle(SavyTheme.darkSand)
         .padding(.horizontal, 18)
         .padding(.vertical, 10)
-        .background(Brand.tan)
+        .background(Color(hex: 0x171715))
         .overlay(alignment: .top) {
             Rectangle().fill(SavyTheme.crimson).frame(height: 4)
         }
@@ -1330,7 +1354,7 @@ private struct PersonalAuthorityDecisionControls: View {
                 Text(decisionTitle)
                     .font(SavyTheme.readingLabel(12))
                     .tracking(1.2)
-                    .foregroundStyle(decision == nil ? Brand.tan : Brand.cream)
+                    .foregroundStyle(decision == nil ? Color(hex: 0x9A876E) : SavyTheme.darkSand)
             }
 
             HStack(spacing: 9) {
@@ -1338,7 +1362,7 @@ private struct PersonalAuthorityDecisionControls: View {
                     title: "APPROVE",
                     subtitle: "I SAID THIS",
                     systemImage: decision == .mine ? "checkmark.circle.fill" : "checkmark.circle",
-                    foreground: .white,
+                    foreground: SavyTheme.darkSand,
                     background: SavyTheme.crimson,
                     decision: .mine
                 )
@@ -1347,8 +1371,8 @@ private struct PersonalAuthorityDecisionControls: View {
                     title: "DISAPPROVE",
                     subtitle: "NOT MY WORDS",
                     systemImage: decision == .evidenceOnly ? "xmark.circle.fill" : "xmark.circle",
-                    foreground: decision == .evidenceOnly ? .white : SavyTheme.deepNavy,
-                    background: decision == .evidenceOnly ? SavyTheme.deepNavy : Brand.tan,
+                    foreground: SavyTheme.darkSand,
+                    background: decision == .evidenceOnly ? Color(hex: 0x1D3554) : Color(hex: 0x091628),
                     decision: .evidenceOnly
                 )
             }
@@ -1394,7 +1418,7 @@ private struct PersonalAuthorityDecisionControls: View {
             .background(background, in: RoundedRectangle(cornerRadius: compact ? 10 : 14))
             .overlay {
                 RoundedRectangle(cornerRadius: compact ? 10 : 14)
-                    .stroke(newDecision == decision ? Brand.cream : SavyTheme.deepNavy.opacity(0.16), lineWidth: newDecision == decision ? 4 : 1)
+                    .stroke(newDecision == decision ? SavyTheme.darkSand : Color(hex: 0x2C4363), lineWidth: newDecision == decision ? 3 : 1)
             }
         }
         .buttonStyle(.plain)
@@ -1420,7 +1444,7 @@ private struct PersonalAuthorityConferenceDetail: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Statement #\(candidate.index)")
                                 .font(SavyTypography.displaySerif(24, weight: .bold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(SavyTheme.darkSand)
                         }
 
                         Spacer()
@@ -1430,40 +1454,43 @@ private struct PersonalAuthorityConferenceDetail: View {
                         } label: {
                             Image(systemName: "xmark")
                                 .font(.system(size: 17, weight: .heavy))
-                                .foregroundStyle(SavyTheme.deepNavy)
+                                .foregroundStyle(SavyTheme.darkSand)
                                 .frame(width: 44, height: 44)
-                                .background(Brand.cream, in: Circle())
+                                .background(Color(hex: 0x132740), in: Circle())
+                                .overlay(Circle().stroke(Color(hex: 0x2C4363), lineWidth: 1))
                         }
                         .accessibilityLabel("Close statement")
                     }
 
                     HStack(alignment: .top, spacing: 10) {
                         Circle()
-                            .fill(candidate.conferenceStatus == .ready ? SavyTheme.crimson : Color(hex: 0xE66F24))
+                            .fill(candidate.conferenceStatus == .ready ? SavyTheme.accent : Color(hex: 0x9A876E))
                             .frame(width: 11, height: 11)
                             .padding(.top, 4)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(candidate.sourceLabel)
                                 .font(SavyTheme.readingBody(13))
-                                .foregroundStyle(Brand.tan)
+                                .foregroundStyle(Color(hex: 0x9A876E))
                             Text(candidate.conferenceStatus.title)
                                 .font(SavyTheme.readingLabel(13))
-                                .foregroundStyle(Brand.cream)
+                                .foregroundStyle(SavyTheme.darkSand)
                             Text(candidate.conferenceStatus.explanation)
                                 .font(SavyTheme.readingBody(13))
-                                .foregroundStyle(Brand.cream.opacity(0.74))
+                                .foregroundStyle(SavyTheme.darkSand.opacity(0.74))
                         }
                     }
 
                     if candidate.containsInjectedSystemPrefix {
-                        Label(
-                            "Cursor's injected system reminder is hidden here. The words below begin after that closing tag.",
-                            systemImage: "scissors"
-                        )
+                        Label {
+                            Text("Cursor's injected system reminder is hidden here. The words below begin after that closing tag.")
+                        } icon: {
+                            Image(systemName: "scissors")
+                                .foregroundStyle(SavyTheme.darkSand)
+                        }
                         .font(SavyTheme.readingBody(13))
-                        .foregroundStyle(SavyTheme.deepNavy)
+                        .foregroundStyle(SavyTheme.darkSand)
                         .padding(14)
-                        .background(Brand.tan, in: RoundedRectangle(cornerRadius: 12))
+                        .background(Color(hex: 0x1D3554), in: RoundedRectangle(cornerRadius: 12))
                     }
 
                     VStack(alignment: .leading, spacing: 17) {
@@ -1473,13 +1500,14 @@ private struct PersonalAuthorityConferenceDetail: View {
                     }
                     .padding(22)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Brand.cream, in: RoundedRectangle(cornerRadius: 18))
+                    .background(Color(hex: 0x132740), in: RoundedRectangle(cornerRadius: 18))
+                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(hex: 0x2C4363), lineWidth: 1))
 
                     PersonalAuthorityDecisionControls(store: store, candidate: candidate, compact: false)
 
                     Text("Your decision is saved in SAVY for the next graph promotion. Check Source never approves or disapproves anything by itself.")
                         .font(SavyTheme.readingBody(13))
-                        .foregroundStyle(Brand.cream.opacity(0.78))
+                        .foregroundStyle(SavyTheme.darkSand.opacity(0.78))
                         .padding(.bottom, 30)
                 }
                 .padding(20)
@@ -1500,23 +1528,23 @@ private struct PersonalAuthorityConferenceDetail: View {
                     .frame(width: 4, height: 38)
                 Text(block.text)
                     .font(SavyTypography.displaySerif(27, weight: .bold))
-                    .foregroundStyle(SavyTheme.ink)
+                    .foregroundStyle(SavyTheme.darkSand)
                     .fixedSize(horizontal: false, vertical: true)
             }
         case .body:
             Text(block.text)
                 .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(SavyTheme.ink)
+                .foregroundStyle(SavyTheme.darkSand)
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
         case .bullet:
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Circle()
-                    .fill(Color(hex: 0xE66F24))
+                    .fill(Color(hex: 0x9A876E))
                     .frame(width: 8, height: 8)
                 Text(block.text)
                     .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(SavyTheme.ink)
+                    .foregroundStyle(SavyTheme.darkSand)
                     .lineSpacing(4)
             }
         }

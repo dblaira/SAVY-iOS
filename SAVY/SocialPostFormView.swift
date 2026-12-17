@@ -59,6 +59,7 @@ struct SocialPostFormView: View {
             }
             .scrollContentBackground(.hidden)
             .background(SavyTheme.contentBackground.ignoresSafeArea())
+            .foregroundStyle(SavyTheme.ink)
             .tint(Brand.crimson)
             .savyPageTitle(post.headline, color: SavyTheme.sheetHeaderTitle)
             .toolbar {
@@ -133,8 +134,13 @@ struct SocialPostFormView: View {
             Button {
                 copyPost()
             } label: {
-                Label("Copy the post", systemImage: "doc.on.doc")
-                    .foregroundStyle(Brand.crimson)
+                Label {
+                    Text("Copy the post")
+                } icon: {
+                    Image(systemName: "doc.on.doc")
+                        .foregroundStyle(Brand.crimson)
+                }
+                .foregroundStyle(Brand.crimson)
             }
             .accessibilityIdentifier("CopyPost")
 
@@ -143,8 +149,13 @@ struct SocialPostFormView: View {
                     copyPost(showToast: false)
                     openURL(url)
                 } label: {
-                    Label("Open X with this post — you press Post", systemImage: "arrow.up.right.square")
-                        .foregroundStyle(Brand.crimson)
+                    Label {
+                        Text("Open X with this post — you press Post")
+                    } icon: {
+                        Image(systemName: "arrow.up.right.square")
+                            .foregroundStyle(Brand.crimson)
+                    }
+                    .foregroundStyle(Brand.crimson)
                 }
                 .accessibilityIdentifier("OpenX")
             }
@@ -155,7 +166,7 @@ struct SocialPostFormView: View {
     private var sourceSection: some View {
         Section {
             HStack {
-                Image(systemName: "link").foregroundStyle(.secondary)
+                Image(systemName: "link").foregroundStyle(SavyTheme.secondaryText)
                 TextField("Link", text: $post.sourceLink)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
@@ -163,7 +174,7 @@ struct SocialPostFormView: View {
                     .accessibilityIdentifier("SourceLink")
             }
             HStack {
-                Image(systemName: "person").foregroundStyle(.secondary)
+                Image(systemName: "person").foregroundStyle(SavyTheme.secondaryText)
                 TextField("Who made it", text: $post.sourceName)
                     .accessibilityIdentifier("SourceName")
             }
@@ -192,7 +203,13 @@ struct SocialPostFormView: View {
             Picker(selection: $post.move) {
                 ForEach(PostMove.allCases) { Text($0.label).tag($0) }
             } label: {
-                Label("News or Advertising", systemImage: "hand.raised")
+                Label {
+                    Text("News or Advertising")
+                } icon: {
+                    Image(systemName: "hand.raised")
+                        .foregroundStyle(SavyTheme.ink)
+                }
+                .foregroundStyle(SavyTheme.ink)
             }
             .pickerStyle(.segmented)
 
@@ -216,7 +233,7 @@ struct SocialPostFormView: View {
                     .onChange(of: postedDate) { _, value in post.postedAt = value }
 
                 HStack {
-                    Image(systemName: "link").foregroundStyle(.secondary)
+                    Image(systemName: "link").foregroundStyle(SavyTheme.secondaryText)
                     TextField("Link to the post", text: $post.postLink)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
@@ -224,7 +241,13 @@ struct SocialPostFormView: View {
                 }
 
                 Toggle(isOn: $post.clearSign) {
-                    Label("Clear Sign — a creator I respect replied", systemImage: "star")
+                    Label {
+                        Text("Clear Sign — a creator I respect replied")
+                    } icon: {
+                        Image(systemName: "star")
+                            .foregroundStyle(SavyTheme.ink)
+                    }
+                    .foregroundStyle(SavyTheme.ink)
                 }
 
                 Stepper("Replies: \(post.replies)", value: $post.replies, in: 0...1_000_000)
@@ -264,7 +287,13 @@ struct SocialPostFormView: View {
     /// Areas the post touches — tap a standing one, or type a new one.
     private var areasEditor: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("Areas", systemImage: "tag")
+            Label {
+                Text("Areas")
+            } icon: {
+                Image(systemName: "tag")
+                    .foregroundStyle(SavyTheme.ink)
+            }
+            .foregroundStyle(SavyTheme.ink)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
@@ -278,7 +307,7 @@ struct SocialPostFormView: View {
                                 .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(isOn ? SavyTheme.onCrimson : SavyTheme.ink)
                                 .padding(.vertical, 6).padding(.horizontal, 12)
-                                .background(isOn ? Brand.crimson : SavyTheme.adaptive(dark: 0x1E3756, light: 0xEBEBEB))
+                                .background(isOn ? SavyTheme.crimson : SavyTheme.adaptive(dark: 0x1E3756, light: 0xEBEBEB))
                                 .clipShape(Capsule())
                         }
                         .buttonStyle(.plain)
@@ -303,10 +332,10 @@ struct SocialPostFormView: View {
                     HStack(spacing: 6) {
                         ForEach(extras, id: \.self) { area in
                             HStack(spacing: 4) {
-                                Text(area).font(.system(size: 15, weight: .semibold))
+                                Text(area).font(.system(size: 15, weight: .semibold)).foregroundStyle(SavyTheme.ink)
                                 Button { post.areas.removeAll { $0 == area } } label: {
                                     Image(systemName: "xmark.circle.fill")
-                                }.foregroundStyle(.secondary)
+                                }.foregroundStyle(SavyTheme.secondaryText)
                             }
                             .padding(.vertical, 5).padding(.horizontal, 10)
                             .background(SavyTheme.adaptive(dark: 0x1E3756, light: 0xEBEBEB)).clipShape(Capsule())

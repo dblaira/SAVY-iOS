@@ -602,7 +602,9 @@ struct EditorialHomeView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Circle()
-                    .fill(leverageStore.isLiveContent ? Color(red: 0.16, green: 0.72, blue: 0.35) : Color(red: 0.86, green: 0.45, blue: 0.12))
+                    .fill(leverageStore.isLiveContent
+                        ? SavyTheme.adaptive(dark: 0xC2A887, light: 0x29B859)
+                        : SavyTheme.adaptive(dark: 0xA82438, light: 0xDB731F))
                     .frame(width: 8, height: 8)
 
                 Text(leverageStore.status)
@@ -631,7 +633,9 @@ struct EditorialHomeView: View {
         .padding(.vertical, 10)
         .background(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(leverageStore.isLiveContent ? Color(red: 0.16, green: 0.72, blue: 0.35).opacity(0.12) : Color(red: 0.86, green: 0.45, blue: 0.12).opacity(0.14))
+                .fill(leverageStore.isLiveContent
+                    ? SavyTheme.adaptive(dark: 0x132740, light: 0x29B859, darkAlpha: 1, lightAlpha: 0.12)
+                    : SavyTheme.adaptive(dark: 0x6E191B, light: 0xDB731F, darkAlpha: 0.35, lightAlpha: 0.14))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -845,24 +849,24 @@ struct EditorialHomeView: View {
                 nestedBg: SavyTheme.adaptive(dark: 0x1D3554, light: 0xDFDBD3),
                 nestedBorder: SavyTheme.adaptive(dark: 0x2C4363, light: 0xFFFFFF, darkAlpha: 1, lightAlpha: 0.16),
                 nestedFg: SavyTheme.adaptive(dark: 0xC2A887, light: 0x08172D),
-                pinIconColor: SavyTheme.adaptive(dark: 0xE94865, light: 0xB00124),
+                pinIconColor: SavyTheme.adaptive(dark: 0xA82438, light: 0xB00124),
                 isDarkSurface: false,
                 adaptsNestedToDark: true
             )
         }
         return HomeSectionRowPalette(
-            bg: SavyTheme.adaptive(dark: 0xC2A887, light: 0xCCB394),
-            fg: SavyTheme.deepNavy,
-            accent: SavyTheme.adaptive(dark: 0x820E28, light: 0xE60E44),
-            pillBackground: SavyTheme.adaptive(dark: 0xB09675, light: 0xB89F7F),
-            pillText: SavyTheme.adaptive(dark: 0x2B2723, light: 0x3D3731),
-            divider: SavyTheme.deepNavy.opacity(0.16),
-            nestedBg: SavyTheme.adaptive(dark: 0x9E8565, light: 0xA98F6E),
-            nestedBorder: .white.opacity(0.14),
-            nestedFg: SavyTheme.deepNavy,
-            pinIconColor: SavyTheme.deepNavy.opacity(0.6),
+            bg: SavyTheme.adaptive(dark: 0x171715, light: 0xCCB394),
+            fg: SavyTheme.adaptive(dark: 0xC2A887, light: 0x08172D),
+            accent: SavyTheme.adaptive(dark: 0xA82438, light: 0xE60E44),
+            pillBackground: SavyTheme.adaptive(dark: 0x24211D, light: 0xB89F7F),
+            pillText: SavyTheme.adaptive(dark: 0x9A876E, light: 0x3D3731),
+            divider: SavyTheme.adaptive(dark: 0x7D6B56, light: 0x08172D, darkAlpha: 0.35, lightAlpha: 0.16),
+            nestedBg: SavyTheme.adaptive(dark: 0x0E1624, light: 0xA98F6E),
+            nestedBorder: SavyTheme.adaptive(dark: 0x7D6B56, light: 0xFFFFFF, darkAlpha: 0.35, lightAlpha: 0.14),
+            nestedFg: SavyTheme.adaptive(dark: 0xC2A887, light: 0x08172D),
+            pinIconColor: SavyTheme.adaptive(dark: 0x9A876E, light: 0x08172D, darkAlpha: 0.85, lightAlpha: 0.6),
             isDarkSurface: false,
-            adaptsNestedToDark: false
+            adaptsNestedToDark: true
         )
     }
 
@@ -1007,7 +1011,7 @@ private struct HomePinnedEntryRow: View {
                 weight: .regular,
                 design: .serif
             ))
-            .foregroundStyle(.black)
+            .foregroundStyle(SavyTheme.ink)
             .lineLimit(1)
             .minimumScaleFactor(0.74)
             .frame(
@@ -1019,7 +1023,7 @@ private struct HomePinnedEntryRow: View {
             .background(SavyTheme.pinnedEntry)
             .overlay(alignment: .top) {
                 Rectangle()
-                    .fill(.white.opacity(0.72))
+                    .fill(SavyTheme.adaptive(dark: 0x2C4363, light: 0xFFFFFF, darkAlpha: 0.65, lightAlpha: 0.72))
                     .frame(height: 1)
             }
             .padding(.trailing, RootHomeLayout.pinnedEntryTrailingInset)
@@ -1370,7 +1374,7 @@ private struct HomeSectionSplitRow: View {
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(.white.opacity(0.12), lineWidth: 1)
+                .stroke(SavyTheme.adaptive(dark: 0x2C4363, light: 0xFFFFFF, darkAlpha: 0.85, lightAlpha: 0.12), lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.28), radius: 10, y: 4)
     }
@@ -1700,10 +1704,10 @@ private struct HomeWindowPaneFrame: View {
                     HomeWindowPaneCell(item: item, colors: colors, height: paneHeight)
                 } else {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(.white.opacity(0.08))
+                        .fill(SavyTheme.adaptive(dark: 0x132740, light: 0xFFFFFF, darkAlpha: 0.55, lightAlpha: 0.08))
                         .overlay(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .stroke(.white.opacity(0.06), lineWidth: 1)
+                                .stroke(SavyTheme.adaptive(dark: 0x2C4363, light: 0xFFFFFF, darkAlpha: 0.45, lightAlpha: 0.06), lineWidth: 1)
                         )
                         .frame(maxWidth: .infinity, minHeight: paneHeight, maxHeight: paneHeight)
                 }
@@ -1795,9 +1799,9 @@ private struct SavyOntologyNetworkPreview: View {
         colors.isDarkSurface || (colors.adaptsNestedToDark && colorScheme == .dark)
     }
 
-    private var riseTogether: Color { usesDarkNestedPalette ? Color(hex: 0x9CD1B0) : Color(hex: 0x2D5A3F) }
-    private var tradeOff: Color { usesDarkNestedPalette ? Color(hex: 0xDFC4A6) : Color(hex: 0x6E5539) }
-    private var predicts: Color { usesDarkNestedPalette ? Color(hex: 0xF5B3B3) : Color(hex: 0x8C2A2A) }
+    private var riseTogether: Color { usesDarkNestedPalette ? Color(hex: 0x6E9A7E) : Color(hex: 0x2D5A3F) }
+    private var tradeOff: Color { usesDarkNestedPalette ? Color(hex: 0xC2A887) : Color(hex: 0x6E5539) }
+    private var predicts: Color { usesDarkNestedPalette ? Color(hex: 0xA83A4A) : Color(hex: 0x8C2A2A) }
 
     private static let nodes: [Node] = [
         Node(id: "purchase", label: "Purchase", iconName: "OntologyIcon-purchase", nx: 0.14, ny: 0.25, size: 22),
@@ -2044,14 +2048,14 @@ private struct NewsChannelView: View {
             .padding(.horizontal, NewsChannelLayout.horizontalPadding)
             .padding(.bottom, 48)
         }
-        .background(Color.white.ignoresSafeArea())
+        .background(SavyTheme.contentBackground.ignoresSafeArea())
     }
 
     private func newsSectionLabel(_ title: String) -> some View {
         Text(title.uppercased())
             .font(.system(size: 12, weight: .bold))
             .tracking(NewsChannelLayout.sectionLabelTracking)
-            .foregroundStyle(.black.opacity(0.42))
+            .foregroundStyle(SavyTheme.tertiaryText)
     }
 }
 
@@ -2100,7 +2104,7 @@ private struct NewsCarouselCard: View {
             if !item.kicker.isEmpty {
                 Text(item.kicker)
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.black.opacity(0.42))
+                    .foregroundStyle(SavyTheme.tertiaryText)
             }
         }
         .frame(width: NewsChannelLayout.carouselCardWidth, alignment: .leading)
@@ -2121,7 +2125,7 @@ private struct NewsCarouselCard: View {
                     .overlay {
                         Image(systemName: "photo")
                             .font(.system(size: 28, weight: .light))
-                            .foregroundStyle(.black.opacity(0.18))
+                            .foregroundStyle(SavyTheme.tertiaryText)
                     }
             }
         }
@@ -2267,7 +2271,7 @@ private struct LeverageItemRow: View {
     var body: some View {
         SavyBandCard(
             bg: isBeliefs ? SavyTheme.beliefCard : SavyTheme.cardSurface,
-            fg: isBeliefs ? SavyTheme.accent : SavyTheme.ink,
+            fg: isBeliefs ? SavyTheme.adaptive(dark: 0xC2A887, light: 0xE60E44) : SavyTheme.ink,
             accent: SavyTheme.accent,
             title: item.title,
             signalText: "",
@@ -2464,11 +2468,23 @@ struct NativeCaptureView: View {
                     TextField("Why does it matter?", text: $note, axis: .vertical)
                         .lineLimit(3...6)
                 }
+                .listRowBackground(Brand.card)
 
                 Section("Native by default") {
-                    Label("Photos, location, notifications, widgets, and intents come next.", systemImage: "iphone")
+                    Label {
+                        Text("Photos, location, notifications, widgets, and intents come next.")
+                    } icon: {
+                        Image(systemName: "iphone")
+                            .foregroundStyle(SavyTheme.ink)
+                    }
+                    .foregroundStyle(SavyTheme.ink)
                 }
+                .listRowBackground(Brand.card)
             }
+            .foregroundStyle(SavyTheme.ink)
+            .scrollContentBackground(.hidden)
+            .background(SavyTheme.contentBackground.ignoresSafeArea())
+            .tint(Brand.crimson)
             .navigationTitle("Capture")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -2507,14 +2523,14 @@ struct NativeCapabilityRow: View {
                 Text(capability.description)
                     .font(.system(size: 13))
                     .lineLimit(3)
-                    .foregroundStyle(.black.opacity(0.5))
+                    .foregroundStyle(SavyTheme.secondaryText)
             }
 
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, minHeight: 156, alignment: .topLeading)
         .padding(18)
-        .background(.white, in: RoundedRectangle(cornerRadius: 12))
+        .background(SavyTheme.cardSurface, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -2570,24 +2586,24 @@ enum SavyTheme {
     static let pageBackground = deepNavy
     static let contentBackground = adaptive(dark: 0x08172D, light: 0xFFFFFF)
     static let cardSurface = adaptive(dark: 0x132740, light: 0xFFFFFF)
-    static let headerDivider = adaptive(dark: 0xE2D4B9, light: 0xFFFFFF, darkAlpha: 0.45, lightAlpha: 1)
+    static let headerDivider = adaptive(dark: 0xC2A887, light: 0xFFFFFF, darkAlpha: 0.35, lightAlpha: 1)
     static let deepNavy = Color(red: 8 / 255, green: 23 / 255, blue: 45 / 255)
-    static let crimson = Color(red: 230 / 255, green: 14 / 255, blue: 68 / 255)
-    static let accent = adaptive(dark: 0xE94865, light: 0xE60E44)
-    static let green = Color(red: 42 / 255, green: 184 / 255, blue: 96 / 255)
+    static let crimson = adaptive(dark: 0x820E28, light: 0xE60E44)
+    static let accent = adaptive(dark: 0xA82438, light: 0xE60E44)
+    static let green = adaptive(dark: 0x3D6B4F, light: 0x2AB860)
     static let paper = adaptive(dark: 0x132740, light: 0xF8F4ED)
     static let paperAccent = adaptive(dark: 0x1D3554, light: 0xEFEBE4)
     static let beliefCard = adaptive(dark: 0x132740, light: 0xF5F0E6)
     static let connectionBand = adaptive(dark: 0x132740, light: 0xEDE6D9)
     static let sectionBand = adaptive(dark: 0x132740, light: 0xF4EFE7)
     static let pinnedEntry = adaptive(dark: 0x132740, light: 0xD9D9D9)
-    static let heroTitle = adaptive(dark: 0xD92344, light: 0xFFFFFF)
-    static let sheetHeaderTitle = adaptive(dark: 0xD92344, light: 0x08172D)
+    static let heroTitle = adaptive(dark: 0xA82438, light: 0xFFFFFF)
+    static let sheetHeaderTitle = adaptive(dark: 0xA82438, light: 0x08172D)
     static let darkSand = Color(hex: 0xC2A887)
     static let onCrimson = adaptive(dark: 0xC2A887, light: 0xFFFFFF)
     static let ink = adaptive(dark: 0xC2A887, light: 0x000000)
     static let canvasHeading = adaptive(dark: 0xC2A887, light: 0x08172D)
-    static let bottomNavTan = Color(red: 0.80, green: 0.70, blue: 0.58)
+    static let bottomNavTan = adaptive(dark: 0x9A876E, light: 0xCCB394)
     static let sandyBrown = Brand.tan
     static let secondaryText = adaptive(dark: 0xC2A887, light: 0x000000, darkAlpha: 0.78, lightAlpha: 0.62)
     static let tertiaryText = adaptive(dark: 0xC2A887, light: 0x000000, darkAlpha: 0.58, lightAlpha: 0.45)

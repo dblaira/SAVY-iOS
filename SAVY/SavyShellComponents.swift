@@ -526,7 +526,7 @@ struct SavyPinButton: View {
     let accessibilityID: String
     let action: () -> Void
 
-    private static let pinnedHandleRed = Color(red: 0.90, green: 0.24, blue: 0.20)
+    private static let pinnedHandleRed = SavyTheme.adaptive(dark: 0xA82438, light: 0xE63D33)
 
     var body: some View {
         Button(action: action) {

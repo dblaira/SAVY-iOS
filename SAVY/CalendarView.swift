@@ -74,7 +74,7 @@ struct CalendarView: View {
                         .foregroundStyle(SavyTheme.onCrimson)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .background(Color.white.opacity(0.14))
+                        .background(isDark ? Color(hex: 0x132740) : Color.white.opacity(0.14))
                         .clipShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -94,7 +94,7 @@ struct CalendarView: View {
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(SavyTheme.onCrimson)
                 .frame(width: 34, height: 34)
-                .background(Color.white.opacity(0.12))
+                .background(isDark ? Color(hex: 0x132740) : Color.white.opacity(0.12))
                 .clipShape(Circle())
         }
         .buttonStyle(.plain)
@@ -185,13 +185,13 @@ struct CalendarView: View {
 
     @ViewBuilder private func dayBackground(isToday: Bool, isSelected: Bool, weight: Int) -> some View {
         if isToday {
-            Circle().fill(SavyTheme.accent)
+            Circle().fill(SavyTheme.crimson)
         } else if weight >= 4 {
             Circle().fill(SavyTheme.accent.opacity(0.28))
         } else if weight == 3 {
             Circle().fill(SavyTheme.accent.opacity(0.18))
         } else if weight == 2 {
-            Circle().fill(isDark ? Color(hex: 0xC2A887) : Brand.tan)
+            Circle().fill(isDark ? Color(hex: 0x1E3756) : Brand.tan)
         } else if weight == 1 {
             Circle().fill(isDark ? Color(hex: 0x233C5E) : Color.black.opacity(0.06))
         } else if isSelected {
@@ -369,7 +369,7 @@ struct CalendarView: View {
             ) {
                 store.togglePin(reminder)
             },
-            SavySwipeAction(title: "Delete", icon: "trash", bg: Color(hex: 0xB00124)) {
+            SavySwipeAction(title: "Delete", icon: "trash", bg: Brand.darkRed) {
                 store.delete(reminder)
             },
         ]
@@ -444,10 +444,10 @@ struct CalendarView: View {
     }
 
     private func dayTextColor(inMonth: Bool, isToday: Bool, weight: Int) -> Color {
-        if isToday { return .white }
+        if isToday { return SavyTheme.onCrimson }
         if !inMonth { return isDark ? Color(hex: 0xC2A887).opacity(0.42) : .black.opacity(0.28) }
         if weight >= 3 { return SavyTheme.accent }
-        if weight == 2 { return isDark ? SavyTheme.deepNavy : .black }
+        if weight == 2 { return isDark ? Color(hex: 0xC2A887) : .black }
         return isDark ? Color(hex: 0xC2A887) : .black
     }
 

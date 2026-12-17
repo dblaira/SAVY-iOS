@@ -23,7 +23,7 @@ struct NewsChannelStoriesGroup: View {
                     Image(systemName: "plus.circle.fill")
                         .font(.system(size: 26, weight: .bold))
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, SavyTheme.accent)
+                        .foregroundStyle(SavyTheme.onCrimson, SavyTheme.crimson)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("New story")
@@ -71,7 +71,7 @@ struct NewsChannelStoriesGroup: View {
                 store.markPosted(story)
             })
         }
-        list.append(SavySwipeAction(title: "Delete", icon: "trash", bg: Color(hex: 0xB00124)) {
+        list.append(SavySwipeAction(title: "Delete", icon: "trash", bg: Brand.darkRed) {
             store.delete(story)
         })
         return list
