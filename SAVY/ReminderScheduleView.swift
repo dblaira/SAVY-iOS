@@ -461,7 +461,7 @@ struct ReminderScheduleView: View {
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(SavyTheme.deepNavy.opacity(0.72))
+            .foregroundStyle(SavyTheme.canvasHeading.opacity(0.72))
             .textCase(nil)
     }
 }

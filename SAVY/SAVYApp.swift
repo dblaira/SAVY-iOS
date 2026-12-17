@@ -64,5 +64,19 @@ struct SAVYApp: App {
                 window.overrideUserInterfaceStyle = style
             }
         }
+        #if targetEnvironment(macCatalyst)
+        if let appClass = NSClassFromString("NSApplication") as? NSObject.Type,
+           let appearanceClass = NSClassFromString("NSAppearance") as? NSObject.Type {
+            let sharedApp = appClass.perform(NSSelectorFromString("sharedApplication"))?.takeUnretainedValue()
+            let appearanceName = appearance == "dark" ? "NSAppearanceNameDarkAqua" : "NSAppearanceNameAqua"
+            let nsAppearance = appearanceClass.perform(
+                NSSelectorFromString("appearanceNamed:"),
+                with: appearanceName as NSString
+            )?.takeUnretainedValue()
+            if let sharedApp = sharedApp as? NSObject, let nsAppearance {
+                sharedApp.perform(NSSelectorFromString("setAppearance:"), with: nsAppearance)
+            }
+        }
+        #endif
     }
 }

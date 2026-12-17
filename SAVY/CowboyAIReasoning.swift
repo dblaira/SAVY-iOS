@@ -551,10 +551,10 @@ struct SavyCowboyAIAnswerView: View {
                             .foregroundStyle(SavyTheme.crimson)
                         Text("What changes now")
                             .font(SavyTheme.readingTitle(30))
-                            .foregroundStyle(SavyTheme.deepNavy)
+                            .foregroundStyle(SavyTheme.ink)
                         Text(answer.whatChangesNow)
                             .font(SavyTheme.readingBody(20))
-                            .foregroundStyle(SavyTheme.deepNavy)
+                            .foregroundStyle(SavyTheme.ink)
                     }
 
                     Divider()
@@ -565,7 +565,7 @@ struct SavyCowboyAIAnswerView: View {
                             .foregroundStyle(SavyTheme.crimson)
                         Text(answer.finalAnswer)
                             .font(SavyTheme.readingBody(18))
-                            .foregroundStyle(SavyTheme.deepNavy)
+                            .foregroundStyle(SavyTheme.ink)
                             .textSelection(.enabled)
                     }
 
@@ -579,9 +579,13 @@ struct SavyCowboyAIAnswerView: View {
                             systemImage: keptInNotes ? "checkmark.circle.fill" : "square.and.pencil"
                         )
                         .font(SavyTheme.readingTitle(17))
-                        .foregroundStyle(Brand.card)
+                        .foregroundStyle(SavyTheme.adaptive(dark: 0xC2A887, light: 0xF3EAD5))
                         .frame(maxWidth: .infinity, minHeight: 54)
                         .background(SavyTheme.deepNavy, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(SavyTheme.surfaceBorder, lineWidth: 1)
+                        )
                     }
                     .buttonStyle(.plain)
                     .disabled(keptInNotes)
@@ -589,7 +593,7 @@ struct SavyCowboyAIAnswerView: View {
 
                     Text("Authority Hub · \(answer.route) · graph \(answer.graphRevision)")
                         .font(SavyTheme.readingBody(11))
-                        .foregroundStyle(SavyTheme.deepNavy.opacity(0.55))
+                        .foregroundStyle(SavyTheme.ink.opacity(0.55))
                         .textSelection(.enabled)
                 }
                 .padding(22)
@@ -604,7 +608,6 @@ struct SavyCowboyAIAnswerView: View {
                 }
             }
         }
-        .preferredColorScheme(.light)
         .accessibilityIdentifier("cowboyAIAnswer")
     }
 }

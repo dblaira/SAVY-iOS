@@ -169,20 +169,20 @@ struct SavyAppearanceToggleButton: View {
                         width: RootHomeLayout.accountMenuButtonSize,
                         height: RootHomeLayout.accountMenuButtonSize
                     )
-                    .background(.white.opacity(0.08), in: Circle())
+                    .background(isDark ? Color(hex: 0xC2A887).opacity(0.08) : .white.opacity(0.08), in: Circle())
                     .overlay(
                         Circle()
-                            .stroke(.white.opacity(0.12), lineWidth: 1)
+                            .stroke(isDark ? Color(hex: 0xC2A887).opacity(0.14) : .white.opacity(0.12), lineWidth: 1)
                     )
             case .toolbar:
                 Image(systemName: isDark ? "sun.max" : "moon")
                     .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(isDark ? Color(hex: 0xC2A887).opacity(0.90) : .white.opacity(0.88))
+                    .foregroundStyle(isDark ? Color(hex: 0xC2A887).opacity(0.88) : .white.opacity(0.88))
                     .frame(width: 32, height: 32)
-                    .background(.white.opacity(0.10), in: Circle())
+                    .background(isDark ? Color(hex: 0xC2A887).opacity(0.10) : .white.opacity(0.10), in: Circle())
                     .overlay(
                         Circle()
-                            .stroke(.white.opacity(0.14), lineWidth: 1)
+                            .stroke(isDark ? Color(hex: 0xC2A887).opacity(0.16) : .white.opacity(0.14), lineWidth: 1)
                     )
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
@@ -201,9 +201,12 @@ enum SavyAccountMenuAppearance {
 }
 
 struct SavyAccountMenuButton: View {
+    @Environment(\.colorScheme) private var colorScheme
     var onSignOut: (() -> Void)?
     var onOpenPersonalAuthorityReview: (() -> Void)?
     var appearance: SavyAccountMenuAppearance = .onDarkHero
+
+    private var isDark: Bool { colorScheme == .dark }
 
     var body: some View {
         Menu {
@@ -245,7 +248,7 @@ struct SavyAccountMenuButton: View {
     private var iconColor: Color {
         switch appearance {
         case .onDarkHero:
-            SavyTheme.onCrimson.opacity(0.82)
+            isDark ? Color(hex: 0xC2A887).opacity(0.88) : SavyTheme.onCrimson.opacity(0.82)
         case .onWhiteHeader:
             SavyTheme.bottomNavTan
         }
@@ -254,7 +257,7 @@ struct SavyAccountMenuButton: View {
     private var backgroundColor: Color {
         switch appearance {
         case .onDarkHero:
-            .white.opacity(0.08)
+            isDark ? Color(hex: 0xC2A887).opacity(0.08) : .white.opacity(0.08)
         case .onWhiteHeader:
             SavyTheme.deepNavy
         }
@@ -263,7 +266,7 @@ struct SavyAccountMenuButton: View {
     private var borderColor: Color {
         switch appearance {
         case .onDarkHero:
-            .white.opacity(0.12)
+            isDark ? Color(hex: 0xC2A887).opacity(0.14) : .white.opacity(0.12)
         case .onWhiteHeader:
             SavyTheme.bottomNavTan.opacity(0.35)
         }
@@ -358,7 +361,7 @@ struct SavyBottomNavigationBar: View {
             .background(RootHomeLayout.floatingCaptureBackground, in: Circle())
             .overlay(
                 Circle()
-                    .stroke(.white.opacity(isDark ? 0.14 : 0), lineWidth: 1)
+                    .stroke(isDark ? Color(hex: 0xC2A887).opacity(0.18) : .clear, lineWidth: 1)
             )
             .shadow(color: .black.opacity(0.3), radius: 12, y: 6)
             .contentShape(Circle())
@@ -422,7 +425,7 @@ struct SavyBottomNavigationBar: View {
             VStack(spacing: 5) {
                 Image(systemName: kind.fabMenuSymbolName)
                     .font(.system(size: RootHomeLayout.radialMenuIconSize, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(isDark ? Color(hex: 0xC2A887) : .white)
                     .frame(
                         width: RootHomeLayout.radialMenuButtonSize,
                         height: RootHomeLayout.radialMenuButtonSize
@@ -435,7 +438,7 @@ struct SavyBottomNavigationBar: View {
                         Circle()
                             .stroke(
                                 isDark
-                                    ? (isHighlighted ? Color.white.opacity(0.9) : Color(hex: 0x3E5C82))
+                                    ? (isHighlighted ? Color(hex: 0xC2A887).opacity(0.85) : Color(hex: 0x3E5C82))
                                     : Color.white.opacity(isHighlighted ? 0.9 : 0.15),
                                 lineWidth: 1.5
                             )
@@ -459,7 +462,7 @@ struct SavyBottomNavigationBar: View {
                 .foregroundStyle(.black)
             Image(systemName: name)
                 .font(.system(size: RootHomeLayout.floatingCaptureSymbolInnerSize, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(isDark ? Color(hex: 0xC2A887) : .white)
         }
     }
 

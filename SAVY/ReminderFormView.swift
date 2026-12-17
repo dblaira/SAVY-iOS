@@ -175,6 +175,8 @@ struct ReminderFormView: View {
                 if let error { NotificationScheduler.status.errorMessage = error.localizedDescription }
                 invitationEntry = nil
             }
+            .preferredColorScheme(colorScheme)
+            .environment(\.colorScheme, colorScheme)
         }
         .overlay { if showSaved { savedToast } }
         // Keep Connection writing onscreen until Save succeeds or the user chooses Cancel.
@@ -372,7 +374,13 @@ struct ReminderFormView: View {
                         .tag(theme.id)
                     }
                 } label: {
-                    Label(EntryFormCopy.themeTitle, systemImage: "list.bullet")
+                    Label {
+                        Text(EntryFormCopy.themeTitle)
+                    } icon: {
+                        Image(systemName: "list.bullet")
+                            .foregroundStyle(SavyTheme.ink)
+                    }
+                    .foregroundStyle(SavyTheme.ink)
                 }
                 .pickerStyle(.menu)
                 .tint(Brand.crimson)
@@ -386,8 +394,11 @@ struct ReminderFormView: View {
     private func formPickerIcon(_ symbol: String) -> UIImage {
         let configuration = UIImage.SymbolConfiguration(pointSize: 16, weight: .regular)
         // Native menus otherwise retint symbols; preserve the exact form icon color.
+        let resolvedColor = UIColor(SavyTheme.ink).resolvedColor(
+            with: UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light)
+        )
         return (UIImage(systemName: symbol, withConfiguration: configuration) ?? UIImage())
-            .withTintColor(UIColor(Brand.crimson), renderingMode: .alwaysOriginal)
+            .withTintColor(resolvedColor, renderingMode: .alwaysOriginal)
     }
 
     #if targetEnvironment(macCatalyst)
@@ -451,7 +462,7 @@ struct ReminderFormView: View {
                             .foregroundStyle(isAction ? Brand.crimson : SavyTheme.ink)
                     } icon: {
                         Image(systemName: leadingSymbol)
-                            .foregroundStyle(Brand.crimson)
+                            .foregroundStyle(isAction ? Brand.crimson : SavyTheme.ink)
                     }
                     Spacer(minLength: 12)
                     HStack(spacing: 4) {
@@ -506,7 +517,7 @@ struct ReminderFormView: View {
                                     if let symbol = option.symbol {
                                         Image(systemName: symbol)
                                             .font(.system(size: menuPointSize, weight: .regular))
-                                            .foregroundStyle(Brand.crimson)
+                                            .foregroundStyle(SavyTheme.ink)
                                             .frame(width: 22 * menuScale)
                                             .accessibilityHidden(true)
                                     }
@@ -733,7 +744,13 @@ struct ReminderFormView: View {
                     .tag(format.id)
                 }
             } label: {
-                Label("Visual", systemImage: "list.bullet")
+                Label {
+                    Text("Visual")
+                } icon: {
+                    Image(systemName: "list.bullet")
+                        .foregroundStyle(SavyTheme.ink)
+                }
+                .foregroundStyle(SavyTheme.ink)
             }
             .pickerStyle(.menu)
             .tint(Brand.crimson)
@@ -1163,7 +1180,13 @@ struct ReminderFormView: View {
         Picker(selection: selection) {
             ForEach(T.allCases) { Text(label($0)).tag($0) }
         } label: {
-            Label(title, systemImage: icon)
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: icon)
+                    .foregroundStyle(SavyTheme.ink)
+            }
+            .foregroundStyle(SavyTheme.ink)
         }
         .pickerStyle(.menu)
         .tint(Brand.crimson)
@@ -1212,7 +1235,13 @@ struct ReminderFormView: View {
             Text("None").tag("")
             ForEach(listChoices, id: \.self) { Text($0).tag($0) }
         } label: {
-            Label("Lift", systemImage: "sparkles")
+            Label {
+                Text("Lift")
+            } icon: {
+                Image(systemName: "sparkles")
+                    .foregroundStyle(SavyTheme.ink)
+            }
+            .foregroundStyle(SavyTheme.ink)
         }
         .pickerStyle(.menu)
         .tint(Brand.crimson)
@@ -1254,10 +1283,17 @@ struct ReminderFormView: View {
                     }
                 } label: {
                     HStack {
-                        Label("Add a recent tag", systemImage: "clock.arrow.circlepath")
+                        Label {
+                            Text("Add a recent tag")
+                        } icon: {
+                            Image(systemName: "clock.arrow.circlepath")
+                                .foregroundStyle(Brand.crimson)
+                        }
+                        .foregroundStyle(Brand.crimson)
                         Spacer()
                         Image(systemName: "chevron.up.chevron.down")
-                            .font(.system(size: 12)).foregroundStyle(.secondary)
+                            .font(.system(size: 12))
+                            .foregroundStyle(Brand.crimson)
                     }
                 }
                 .tint(Brand.crimson)

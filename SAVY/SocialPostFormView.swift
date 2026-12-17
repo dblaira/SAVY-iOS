@@ -249,7 +249,13 @@ struct SocialPostFormView: View {
         Picker(selection: selection) {
             ForEach(T.allCases) { Text(label($0)).tag($0) }
         } label: {
-            Label(title, systemImage: icon)
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: icon)
+                    .foregroundStyle(SavyTheme.ink)
+            }
+            .foregroundStyle(SavyTheme.ink)
         }
         .pickerStyle(.menu)
         .tint(Brand.crimson)
@@ -270,7 +276,7 @@ struct SocialPostFormView: View {
                         } label: {
                             Text(area)
                                 .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(isOn ? .white : SavyTheme.ink)
+                                .foregroundStyle(isOn ? SavyTheme.onCrimson : SavyTheme.ink)
                                 .padding(.vertical, 6).padding(.horizontal, 12)
                                 .background(isOn ? Brand.crimson : SavyTheme.adaptive(dark: 0x1E3756, light: 0xEBEBEB))
                                 .clipShape(Capsule())
