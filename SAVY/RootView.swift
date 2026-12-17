@@ -1936,14 +1936,18 @@ private struct SavyOntologyNetworkPreview: View {
 
     @ViewBuilder
     private func nodeIcon(_ node: Node) -> some View {
-        let base = Image(node.iconName)
-            .resizable()
-            .scaledToFit()
-            .frame(width: node.size, height: node.size)
         if usesDarkNestedPalette {
-            base.colorInvert()
+            Image(node.iconName)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: node.size, height: node.size)
+                .foregroundStyle(Color(hex: 0xC2A887))
         } else {
-            base
+            Image(node.iconName)
+                .resizable()
+                .scaledToFit()
+                .frame(width: node.size, height: node.size)
         }
     }
 
