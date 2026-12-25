@@ -2077,6 +2077,7 @@ private struct NewsPinnedStoryCard: View {
                     .font(SavyTheme.readingBody(15))
                     .lineSpacing(3)
                     .foregroundStyle(SavyTheme.secondaryText)
+                    .savyHoverEditableBody()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -113,4 +113,48 @@ final class SAVYCardTitleTests: XCTestCase {
         XCTAssertEqual(decoded, renamed)
         XCTAssertEqual(decoded.customTitle, "Sharper Headline")
     }
+
+    @MainActor
+    func testHoverDelayMatchesMomentumAndSuppressesScrollTriggers() async {
+        XCTAssertEqual(SavyHoverDelayController<SavyCardHoverZone>.defaultDelay, 0.5)
+        XCTAssertEqual(SavyHoverDelayController<SavyCardHoverZone>.scrollJitterCooldown, 0.25)
+
+        var transitions: [SavyCardHoverZone] = []
+        let controller = SavyHoverDelayController<SavyCardHoverZone>(
+            emptyTarget: .none,
+            delay: 0.12
+        ) { zone in
+            transitions.append(zone)
+        }
+
+        // Hovering does not trigger immediately.
+        controller.updatePointer(target: .title, location: CGPoint(x: 40, y: 20), now: 100)
+        XCTAssertEqual(controller.reportedTarget, .none)
+
+        // Leaving before the delay cancels the pending reveal.
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        controller.updatePointer(target: .none, now: 100.05)
+        try? await Task.sleep(nanoseconds: 120_000_000)
+        XCTAssertEqual(controller.reportedTarget, .none)
+        XCTAssertTrue(transitions.isEmpty)
+
+        // Dwelling past the delay reveals the heading edit affordance.
+        controller.updatePointer(target: .title, location: CGPoint(x: 40, y: 20), now: 101)
+        try? await Task.sleep(nanoseconds: 180_000_000)
+        XCTAssertEqual(controller.reportedTarget, .title)
+        XCTAssertEqual(transitions, [.title])
+
+        // Scrolling immediately hides the active affordance and ignores stationary jitter during cooldown.
+        controller.handleScroll(pointerLocation: CGPoint(x: 40, y: 20), now: 101.2)
+        XCTAssertEqual(controller.reportedTarget, .none)
+        controller.updatePointer(target: .body, location: CGPoint(x: 40.5, y: 20.5), now: 101.3)
+        try? await Task.sleep(nanoseconds: 180_000_000)
+        XCTAssertEqual(controller.reportedTarget, .none)
+
+        // Moving the pointer intentionally onto the body triggers the body edit affordance after the delay.
+        controller.updatePointer(target: .body, location: CGPoint(x: 80, y: 90), now: 101.6)
+        try? await Task.sleep(nanoseconds: 180_000_000)
+        XCTAssertEqual(controller.reportedTarget, .body)
+        XCTAssertEqual(transitions, [.title, .none, .body])
+    }
 }

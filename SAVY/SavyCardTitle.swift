@@ -214,6 +214,354 @@ final class SavyCardTitleSession: ObservableObject {
     }
 }
 
+enum SavyCardHoverZone: Equatable {
+    case none
+    case title
+    case body
+}
+
+/// Shared visual styling matching Think Bigger's Momentum hover-to-edit surfaces and floating Edit pills.
+enum SavyHoverEditStyle {
+    static func cueBackground(isDark: Bool) -> Color {
+        isDark ? SavyTheme.deepNavy : .white
+    }
+
+    static func cueForeground(isDark: Bool) -> Color {
+        isDark ? SavyTheme.darkSand : SavyTheme.deepNavy
+    }
+
+    static func cueBorder(isDark: Bool) -> Color {
+        isDark ? SavyTheme.darkSand.opacity(0.65) : SavyTheme.deepNavy.opacity(0.22)
+    }
+
+    static func hoverFill(isDark: Bool) -> Color {
+        isDark ? SavyTheme.darkSand.opacity(0.12) : Color.black.opacity(0.08)
+    }
+
+    static func hoverStroke(isDark: Bool) -> Color {
+        isDark ? SavyTheme.darkSand.opacity(0.45) : Color.black.opacity(0.32)
+    }
+}
+
+/// Coordinates Momentum-matched hover delay (0.5s) and scroll suppression so scrolling
+/// over entries never triggers edit affordances immediately.
+@MainActor
+final class SavyHoverDelayController<Target: Equatable> {
+    static var defaultDelay: TimeInterval { 0.5 }
+    static var scrollJitterCooldown: TimeInterval { 0.25 }
+    static var scrollMovementThreshold: CGFloat { 2.0 }
+
+    let delay: TimeInterval
+    let emptyTarget: Target
+    var onTargetChange: (Target) -> Void
+
+    private(set) var reportedTarget: Target
+    private var pendingTarget: Target?
+    private var pendingWorkItem: DispatchWorkItem?
+    private var lastScrollTime: TimeInterval = -10
+    private var scrollPointerLocation: CGPoint?
+
+    init(
+        emptyTarget: Target,
+        delay: TimeInterval = 0.5,
+        onTargetChange: @escaping (Target) -> Void
+    ) {
+        self.emptyTarget = emptyTarget
+        self.delay = max(0, delay)
+        self.reportedTarget = emptyTarget
+        self.onTargetChange = onTargetChange
+    }
+
+    func updatePointer(
+        target: Target,
+        location: CGPoint? = nil,
+        now: TimeInterval = ProcessInfo.processInfo.systemUptime
+    ) {
+        if target == emptyTarget {
+            cancelPending()
+            setReported(emptyTarget)
+            return
+        }
+
+        if let location,
+           now - lastScrollTime < Self.scrollJitterCooldown,
+           isStationarySinceScroll(location) {
+            return
+        }
+        scrollPointerLocation = nil
+
+        if target == reportedTarget {
+            cancelPending()
+            return
+        }
+
+        if reportedTarget != emptyTarget {
+            setReported(emptyTarget)
+        }
+
+        if pendingTarget == target, pendingWorkItem != nil {
+            return
+        }
+
+        cancelPending()
+        if delay == 0 {
+            setReported(target)
+            return
+        }
+
+        pendingTarget = target
+        let scheduledScrollTime = lastScrollTime
+        let workItem = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.pendingWorkItem = nil
+            let nextTarget = self.pendingTarget ?? self.emptyTarget
+            self.pendingTarget = nil
+            guard self.lastScrollTime == scheduledScrollTime else {
+                self.setReported(self.emptyTarget)
+                return
+            }
+            self.setReported(nextTarget)
+        }
+        pendingWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: workItem)
+    }
+
+    func handleScroll(
+        pointerLocation: CGPoint? = nil,
+        now: TimeInterval = ProcessInfo.processInfo.systemUptime
+    ) {
+        lastScrollTime = now
+        if let pointerLocation {
+            scrollPointerLocation = pointerLocation
+        }
+        cancelPending()
+        setReported(emptyTarget)
+    }
+
+    func reset() {
+        scrollPointerLocation = nil
+        cancelPending()
+        setReported(emptyTarget)
+    }
+
+    private func isStationarySinceScroll(_ location: CGPoint) -> Bool {
+        guard let scrollPointerLocation else { return false }
+        return hypot(location.x - scrollPointerLocation.x, location.y - scrollPointerLocation.y) < Self.scrollMovementThreshold
+    }
+
+    private func cancelPending() {
+        pendingWorkItem?.cancel()
+        pendingWorkItem = nil
+        pendingTarget = nil
+    }
+
+    private func setReported(_ target: Target) {
+        guard target != reportedTarget else { return }
+        reportedTarget = target
+        onTargetChange(target)
+    }
+}
+
+/// Observes the nearest enclosing UIScrollView's contentOffset so scrolling immediately
+/// suppresses pending and active hover edit cues.
+struct SavyScrollActivityObserver: UIViewRepresentable {
+    let onScroll: () -> Void
+
+    func makeUIView(context: Context) -> ObserverView {
+        ObserverView(onScroll: onScroll)
+    }
+
+    func updateUIView(_ uiView: ObserverView, context: Context) {
+        uiView.onScroll = onScroll
+    }
+
+    static func dismantleUIView(_ uiView: ObserverView, coordinator: ()) {
+        uiView.stop()
+    }
+
+    final class ObserverView: UIView {
+        var onScroll: () -> Void
+        private var offsetObservation: NSKeyValueObservation?
+        private var lastOffset: CGPoint?
+
+        init(onScroll: @escaping () -> Void) {
+            self.onScroll = onScroll
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+            accessibilityElementsHidden = true
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { nil }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            stop()
+            guard window != nil else { return }
+            var ancestor = superview
+            while let current = ancestor {
+                if let scrollView = current as? UIScrollView {
+                    lastOffset = scrollView.contentOffset
+                    offsetObservation = scrollView.observe(\.contentOffset, options: [.new]) { [weak self] sv, _ in
+                        Task { @MainActor [weak self, weak sv] in
+                            guard let self, let sv else { return }
+                            let offset = sv.contentOffset
+                            if let previous = self.lastOffset,
+                               abs(offset.x - previous.x) <= 0.5 && abs(offset.y - previous.y) <= 0.5 {
+                                return
+                            }
+                            self.lastOffset = offset
+                            self.onScroll()
+                        }
+                    }
+                    break
+                }
+                ancestor = current.superview
+            }
+        }
+
+        func stop() {
+            offsetObservation?.invalidate()
+            offsetObservation = nil
+            lastOffset = nil
+        }
+    }
+}
+
+struct SavyHoverTrackingModifier: ViewModifier {
+    var delay: TimeInterval = SavyHoverDelayController<Bool>.defaultDelay
+    var isEnabled: Bool = true
+    let onHoverChange: (Bool) -> Void
+
+    @State private var controller: SavyHoverDelayController<Bool>?
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                if isEnabled {
+                    SavyScrollActivityObserver {
+                        controller?.handleScroll()
+                    }
+                }
+            }
+            .onHover { hovered in
+                guard isEnabled else {
+                    controller?.reset()
+                    onHoverChange(false)
+                    return
+                }
+                let activeController = controller ?? {
+                    let created = SavyHoverDelayController(emptyTarget: false, delay: delay, onTargetChange: onHoverChange)
+                    controller = created
+                    return created
+                }()
+                activeController.onTargetChange = onHoverChange
+                activeController.updatePointer(target: hovered)
+            }
+            .onDisappear {
+                controller?.reset()
+                onHoverChange(false)
+            }
+    }
+}
+
+struct SavyHoverEditPill: View {
+    let title: String
+    let accessibilityLabel: String
+    let accessibilityID: String
+    var expanded: Bool = false
+    var action: (() -> Void)? = nil
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isDark: Bool { colorScheme == .dark }
+
+    private var pillLabel: some View {
+        Text(title)
+            .font(.system(size: expanded ? 11 : 10.5, weight: .semibold))
+            .foregroundStyle(SavyHoverEditStyle.cueForeground(isDark: isDark))
+            .padding(.horizontal, expanded ? 9 : 6)
+            .padding(.vertical, expanded ? 3 : 2)
+            .background(
+                SavyHoverEditStyle.cueBackground(isDark: isDark),
+                in: RoundedRectangle(cornerRadius: expanded ? 999 : 4, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: expanded ? 999 : 4, style: .continuous)
+                    .strokeBorder(SavyHoverEditStyle.cueBorder(isDark: isDark), lineWidth: 1)
+            )
+            .shadow(color: .black.opacity(0.28), radius: 4, y: 2)
+    }
+
+    var body: some View {
+        if let action {
+            Button(action: action) {
+                pillLabel
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(accessibilityLabel)
+            .accessibilityIdentifier(accessibilityID)
+        } else {
+            pillLabel
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// Momentum-style delayed hover highlight + floating Edit pill for entry wording/body areas in lists.
+struct SavyHoverEditableBodyModifier: ViewModifier {
+    var isEnabled: Bool = true
+    var isExternallyHovered: Bool = false
+    var usesExternalHover: Bool = false
+    var pillAlignment: Alignment = .topTrailing
+    var onEdit: (() -> Void)? = nil
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEditingSavyCardTitle) private var isEditingTitle
+    @State private var isLocallyHovered = false
+
+    private var isDark: Bool { colorScheme == .dark }
+    private var showHover: Bool {
+        guard isEnabled, !isEditingTitle else { return false }
+        return usesExternalHover ? isExternallyHovered : isLocallyHovered
+    }
+
+    func body(content: Content) -> some View {
+        ZStack(alignment: pillAlignment) {
+            content
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(showHover ? SavyHoverEditStyle.hoverFill(isDark: isDark) : .clear)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .strokeBorder(showHover ? SavyHoverEditStyle.hoverStroke(isDark: isDark) : .clear, lineWidth: 1)
+                )
+
+            if showHover {
+                SavyHoverEditPill(
+                    title: "Edit",
+                    accessibilityLabel: "Edit entry",
+                    accessibilityID: "editEntryBodyCue",
+                    action: onEdit
+                )
+                .padding(.top, pillAlignment == .topTrailing ? 4 : 0)
+                .padding(.trailing, 4)
+                .transition(.opacity)
+            }
+        }
+        .padding(.horizontal, -6)
+        .padding(.vertical, -4)
+        .modifier(SavyHoverTrackingModifier(isEnabled: isEnabled && !usesExternalHover) { hovered in
+            isLocallyHovered = hovered
+        })
+        .animation(.easeOut(duration: 0.12), value: showHover)
+    }
+}
+
 private struct SavyCardTitleSessionKey: EnvironmentKey {
     static let defaultValue: SavyCardTitleSession? = nil
 }
@@ -221,6 +569,12 @@ private struct SavyCardTitleEditingKey: EnvironmentKey {
     static let defaultValue = false
 }
 private struct SavyCardHoverKey: EnvironmentKey {
+    static let defaultValue = false
+}
+private struct SavyCardBodyHoverKey: EnvironmentKey {
+    static let defaultValue = false
+}
+private struct SavyCardExternallyHoverTrackedKey: EnvironmentKey {
     static let defaultValue = false
 }
 private struct SavyCardPressRevealKey: EnvironmentKey {
@@ -249,6 +603,14 @@ extension EnvironmentValues {
         get { self[SavyCardHoverKey.self] }
         set { self[SavyCardHoverKey.self] = newValue }
     }
+    var isHoveringSavyCardBody: Bool {
+        get { self[SavyCardBodyHoverKey.self] }
+        set { self[SavyCardBodyHoverKey.self] = newValue }
+    }
+    var isSavyCardExternallyHoverTracked: Bool {
+        get { self[SavyCardExternallyHoverTrackedKey.self] }
+        set { self[SavyCardExternallyHoverTrackedKey.self] = newValue }
+    }
     var isPressRevealingSavyCardTitle: Bool {
         get { self[SavyCardPressRevealKey.self] }
         set { self[SavyCardPressRevealKey.self] = newValue }
@@ -268,7 +630,7 @@ extension EnvironmentValues {
 }
 
 /// Replaces only the title, inside its existing card. At rest there is zero visual indicator;
-/// only when hovering the card (Mac) or pressing the card (iOS) does the edit cue appear.
+/// only after hovering the heading for 0.5s (Mac/pointer) or pressing (iOS) does the edit cue appear.
 struct SavyCardTitleText: View {
     let card: SavyCardTitle
     var fallback: String? = nil
@@ -277,15 +639,23 @@ struct SavyCardTitleText: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.savyCardTitleSession) private var session
     @Environment(\.isEditingSavyCardTitle) private var isEditing
-    @Environment(\.isHoveringSavyCard) private var isHoveringCard
+    @Environment(\.isHoveringSavyCard) private var isHoveringExternalTitle
+    @Environment(\.isSavyCardExternallyHoverTracked) private var isExternallyHoverTracked
     @Environment(\.isPressRevealingSavyCardTitle) private var isPressRevealing
     @Environment(\.savyCardTitleClickToEdit) private var clickToEdit
     @Environment(\.savyCardTitleCuePosition) private var cuePosition
     @Environment(\.isCompactSavyCardTitle) private var isCompact
+    @State private var isHoveringTitleLocally = false
+
+    private var isDark: Bool { colorScheme == .dark }
+
+    private var isHoveringTitle: Bool {
+        isExternallyHoverTracked ? isHoveringExternalTitle : isHoveringTitleLocally
+    }
 
     private var showsRevealChrome: Bool {
         guard !isEditing, session != nil, clickToEdit else { return false }
-        return isHoveringCard || isPressRevealing
+        return isHoveringTitle || isPressRevealing
     }
 
     private var acceptsDirectClick: Bool {
@@ -293,20 +663,8 @@ struct SavyCardTitleText: View {
         #if targetEnvironment(macCatalyst)
         return true
         #else
-        return isHoveringCard || isPressRevealing
+        return isHoveringTitle || isPressRevealing
         #endif
-    }
-
-    private var cueBackground: Color {
-        colorScheme == .dark ? SavyTheme.deepNavy : .white
-    }
-
-    private var cueForeground: Color {
-        colorScheme == .dark ? SavyTheme.darkSand : SavyTheme.deepNavy
-    }
-
-    private var cueBorder: Color {
-        colorScheme == .dark ? SavyTheme.darkSand.opacity(0.65) : SavyTheme.deepNavy.opacity(0.22)
     }
 
     var body: some View {
@@ -324,13 +682,13 @@ struct SavyCardTitleText: View {
                     .background(
                         RoundedRectangle(cornerRadius: 5, style: .continuous)
                             .fill(showsRevealChrome
-                                ? (colorScheme == .dark ? SavyTheme.darkSand.opacity(0.12) : Color.primary.opacity(0.08))
+                                ? SavyHoverEditStyle.hoverFill(isDark: isDark)
                                 : .clear)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 5, style: .continuous)
                             .strokeBorder(showsRevealChrome
-                                ? (colorScheme == .dark ? SavyTheme.darkSand.opacity(0.38) : Color.primary.opacity(0.32))
+                                ? SavyHoverEditStyle.hoverStroke(isDark: isDark)
                                 : .clear, lineWidth: 1)
                     )
                     .overlay(alignment: cueAlignment) {
@@ -346,6 +704,9 @@ struct SavyCardTitleText: View {
                         SavyCardTitleHitRegion(session: session)
                     }
                     .contentShape(Rectangle())
+                    .modifier(SavyHoverTrackingModifier(isEnabled: !isExternallyHoverTracked) { hovered in
+                        isHoveringTitleLocally = hovered
+                    })
                     .highPriorityGesture(
                         TapGesture().onEnded {
                             session.begin(card)
@@ -368,26 +729,16 @@ struct SavyCardTitleText: View {
     }
 
     private func editCuePill(session: SavyCardTitleSession) -> some View {
-        Button {
+        SavyHoverEditPill(
+            title: isPressRevealing ? "Edit Title" : "Edit",
+            accessibilityLabel: "Edit Title",
+            accessibilityID: "editCardTitleCue",
+            expanded: isPressRevealing
+        ) {
             session.begin(card)
-        } label: {
-            Text(isPressRevealing ? "Edit Title" : "Edit")
-                .font(.system(size: isPressRevealing ? 11 : 10.5, weight: .semibold))
-                .foregroundStyle(cueForeground)
-                .padding(.horizontal, isPressRevealing ? 9 : 6)
-                .padding(.vertical, isPressRevealing ? 3 : 2)
-                .background(cueBackground, in: RoundedRectangle(cornerRadius: isPressRevealing ? 999 : 4, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: isPressRevealing ? 999 : 4, style: .continuous)
-                        .strokeBorder(cueBorder, lineWidth: 1)
-                )
-                .shadow(color: .black.opacity(0.28), radius: 4, y: 2)
         }
-        .buttonStyle(.plain)
         .padding(.trailing, 3)
         .padding(.bottom, cuePosition == .bottomTrailing ? 2 : 0)
-        .accessibilityLabel("Edit Title")
-        .accessibilityIdentifier("editCardTitleCue")
     }
 }
 
@@ -432,6 +783,10 @@ private struct SavyInlineCardTitle: View {
                 .focused($focused)
                 .submitLabel(.done)
                 .onSubmit { session.save() }
+                .onKeyPress(.escape) {
+                    session.cancel()
+                    return .handled
+                }
                 .accessibilityLabel("Card title")
                 .accessibilityIdentifier("cardTitleField")
             compactControl("Cancel", icon: "xmark", id: "cancelCardTitle", action: session.cancel)
@@ -448,6 +803,10 @@ private struct SavyInlineCardTitle: View {
                 .focused($focused)
                 .submitLabel(.done)
                 .onSubmit { session.save() }
+                .onKeyPress(.escape) {
+                    session.cancel()
+                    return .handled
+                }
                 .accessibilityLabel("Card title")
                 .accessibilityIdentifier("cardTitleField")
             HStack(spacing: 12) {
@@ -660,11 +1019,10 @@ private struct SavyCardTitleHold: ViewModifier {
 /// Tapping its text or editing controls can never open the entry underneath it.
 struct SavyEditableCardLink<Destination: View, Label: View>: View {
     let cardTitle: SavyCardTitle
-    var enablesHoverClickToEdit: Bool = false
+    var enablesHoverClickToEdit: Bool = true
     @ViewBuilder var destination: Destination
     @ViewBuilder var label: Label
     @StateObject private var session = SavyCardTitleSession()
-    @State private var isHovering = false
 
     var body: some View {
         Group {
@@ -675,11 +1033,6 @@ struct SavyEditableCardLink<Destination: View, Label: View>: View {
                     .modifier(SavyCardTitleHold(card: cardTitle, session: session, revealsOnPress: enablesHoverClickToEdit))
             }
         }
-        .onHover { hovered in
-            guard enablesHoverClickToEdit else { return }
-            isHovering = hovered
-        }
-        .environment(\.isHoveringSavyCard, enablesHoverClickToEdit && isHovering)
         .environment(\.savyCardTitleClickToEdit, enablesHoverClickToEdit)
         .savyCardTitleContext(session)
     }
@@ -687,14 +1040,13 @@ struct SavyEditableCardLink<Destination: View, Label: View>: View {
 
 struct SavyEditableCardButton<Label: View>: View {
     let cardTitle: SavyCardTitle
-    var enablesHoverClickToEdit: Bool = false
+    var enablesHoverClickToEdit: Bool = true
     var action: () -> Void
     @ViewBuilder var label: Label
     @StateObject private var session: SavyCardTitleSession
-    @State private var isHovering = false
 
     init(cardTitle: SavyCardTitle, session: SavyCardTitleSession? = nil,
-         enablesHoverClickToEdit: Bool = false,
+         enablesHoverClickToEdit: Bool = true,
          action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
         self.cardTitle = cardTitle
         self.enablesHoverClickToEdit = enablesHoverClickToEdit
@@ -733,11 +1085,6 @@ struct SavyEditableCardButton<Label: View>: View {
                     .modifier(SavyCardTitleHold(card: cardTitle, session: session))
             }
         }
-        .onHover { hovered in
-            guard enablesHoverClickToEdit else { return }
-            isHovering = hovered
-        }
-        .environment(\.isHoveringSavyCard, enablesHoverClickToEdit && isHovering)
         .environment(\.savyCardTitleClickToEdit, enablesHoverClickToEdit)
         .savyCardTitleContext(session)
     }
@@ -749,5 +1096,20 @@ extension View {
     }
     func savyCardTitleHold(_ card: SavyCardTitle, session: SavyCardTitleSession) -> some View {
         modifier(SavyCardTitleHold(card: card, session: session))
+    }
+    func savyHoverEditableBody(
+        isEnabled: Bool = true,
+        isExternallyHovered: Bool = false,
+        usesExternalHover: Bool = false,
+        pillAlignment: Alignment = .topTrailing,
+        onEdit: (() -> Void)? = nil
+    ) -> some View {
+        modifier(SavyHoverEditableBodyModifier(
+            isEnabled: isEnabled,
+            isExternallyHovered: isExternallyHovered,
+            usesExternalHover: usesExternalHover,
+            pillAlignment: pillAlignment,
+            onEdit: onEdit
+        ))
     }
 }

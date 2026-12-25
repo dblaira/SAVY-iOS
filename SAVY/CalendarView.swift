@@ -333,6 +333,9 @@ struct CalendarView: View {
                     : (hot ? Brand.crimson : Color.black).opacity(0.15)
             )
         )
+        .overlay(alignment: .trailing) {
+            SavyCalendarBodyHoverCue()
+        }
     }
 
     private func calendarEventRow(_ reminder: Reminder, isAllDay: Bool) -> some View {
@@ -495,6 +498,29 @@ struct CalendarView: View {
         guard let start = cal.date(byAdding: .day, value: -(weekdayOfFirst - 1), to: monthStart) else { return [] }
         let days = (0..<42).compactMap { cal.date(byAdding: .day, value: $0, to: start) }
         return stride(from: 0, to: days.count, by: 7).map { Array(days[$0..<min($0 + 7, days.count)]) }
+    }
+}
+
+private struct SavyCalendarBodyHoverCue: View {
+    @Environment(\.isHoveringSavyCardBody) private var isHoveringBody
+    @Environment(\.isEditingSavyCardTitle) private var isEditingTitle
+    @Environment(\.savyCardTitleClickToEdit) private var clickToEdit
+
+    private var showsCue: Bool { clickToEdit && !isEditingTitle && isHoveringBody }
+
+    var body: some View {
+        Group {
+            if showsCue {
+                SavyHoverEditPill(
+                    title: "Edit",
+                    accessibilityLabel: "Edit event",
+                    accessibilityID: "editEntryBodyCue"
+                )
+                .padding(.trailing, 8)
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.12), value: showsCue)
     }
 }
 

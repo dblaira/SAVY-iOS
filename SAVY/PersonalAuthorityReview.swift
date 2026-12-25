@@ -1249,51 +1249,54 @@ struct PersonalAuthorityReviewView: View {
                     .lineLimit(5)
                     .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: 9) {
-                    Text("#\(candidate.index)")
-                        .font(SavyTheme.readingLabel(12))
-                        .foregroundStyle(Color(hex: 0x9A876E))
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 9) {
+                        Text("#\(candidate.index)")
+                            .font(SavyTheme.readingLabel(12))
+                            .foregroundStyle(Color(hex: 0x9A876E))
 
-                    Text(candidate.sourceLabel.uppercased())
-                        .font(SavyTheme.readingLabel(11))
-                        .foregroundStyle(SavyTheme.secondaryText)
+                        Text(candidate.sourceLabel.uppercased())
+                            .font(SavyTheme.readingLabel(11))
+                            .foregroundStyle(SavyTheme.secondaryText)
 
-                    Spacer()
+                        Spacer()
 
-                    if let decision, decision == .mine || decision == .evidenceOnly {
-                        let statusColor = decision == .mine ? SavyTheme.accent : Color(hex: 0x9A876E)
-                        Label {
-                            Text(decision == .mine ? "APPROVED" : "DISAPPROVED")
-                        } icon: {
-                            Image(systemName: decision == .mine ? "checkmark.circle.fill" : "xmark.circle.fill")
-                                .foregroundStyle(statusColor)
+                        if let decision, decision == .mine || decision == .evidenceOnly {
+                            let statusColor = decision == .mine ? SavyTheme.accent : Color(hex: 0x9A876E)
+                            Label {
+                                Text(decision == .mine ? "APPROVED" : "DISAPPROVED")
+                            } icon: {
+                                Image(systemName: decision == .mine ? "checkmark.circle.fill" : "xmark.circle.fill")
+                                    .foregroundStyle(statusColor)
+                            }
+                            .font(SavyTheme.readingLabel(10))
+                            .foregroundStyle(statusColor)
+                        } else if candidate.containsInjectedSystemPrefix {
+                            Label {
+                                Text("PREFIX CLEANED")
+                            } icon: {
+                                Image(systemName: "scissors")
+                                    .foregroundStyle(Color(hex: 0x9A876E))
+                            }
+                            .font(SavyTheme.readingLabel(10))
+                            .foregroundStyle(Color(hex: 0x9A876E))
                         }
-                        .font(SavyTheme.readingLabel(10))
-                        .foregroundStyle(statusColor)
-                    } else if candidate.containsInjectedSystemPrefix {
-                        Label {
-                            Text("PREFIX CLEANED")
-                        } icon: {
-                            Image(systemName: "scissors")
-                                .foregroundStyle(Color(hex: 0x9A876E))
-                        }
-                        .font(SavyTheme.readingLabel(10))
-                        .foregroundStyle(Color(hex: 0x9A876E))
+                    }
+
+                    HStack(spacing: 7) {
+                        Circle()
+                            .fill(needsCheck ? Color(hex: 0x9A876E) : SavyTheme.accent)
+                            .frame(width: 8, height: 8)
+                        Text(candidate.conferenceStatus.title)
+                            .font(SavyTheme.readingLabel(11))
+                            .foregroundStyle(needsCheck ? Color(hex: 0x9A876E) : SavyTheme.accent)
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(SavyTheme.darkSand)
                     }
                 }
-
-                HStack(spacing: 7) {
-                    Circle()
-                        .fill(needsCheck ? Color(hex: 0x9A876E) : SavyTheme.accent)
-                        .frame(width: 8, height: 8)
-                    Text(candidate.conferenceStatus.title)
-                        .font(SavyTheme.readingLabel(11))
-                        .foregroundStyle(needsCheck ? Color(hex: 0x9A876E) : SavyTheme.accent)
-                    Spacer()
-                    Image(systemName: "arrow.up.right")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(SavyTheme.darkSand)
-                }
+                .savyHoverEditableBody()
                 }
             }
             .buttonStyle(.plain)

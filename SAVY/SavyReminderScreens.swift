@@ -434,12 +434,12 @@ struct SavyUpNextCardRow<Content: View>: View {
     var gestureAccessibilityIdentifier: String? = nil
     var allowsReordering: Bool = true
     var cardTitle: SavyCardTitle? = nil
-    var enablesHoverClickToEdit: Bool = false
+    var enablesHoverClickToEdit: Bool = true
     var pinControl: SavyPinConfig? = nil
     @ViewBuilder var content: Content
 
     @State private var swipeOffset: CGFloat = 0
-    @State private var isHovering = false
+    @State private var hoverZone: SavyCardHoverZone = .none
     @StateObject private var titleSession = SavyCardTitleSession()
     private var actionsWidth: CGFloat { CGFloat(actions.count) * 64 }
     private var isArmed: Bool { armedId == reminderId }
@@ -474,7 +474,8 @@ struct SavyUpNextCardRow<Content: View>: View {
                         }
                     },
                     titleSession: enablesHoverClickToEdit && cardTitle != nil ? titleSession : nil,
-                    onClickTitle: enablesHoverClickToEdit && cardTitle != nil ? { beginTitleEdit() } : nil
+                    onClickTitle: enablesHoverClickToEdit && cardTitle != nil ? { beginTitleEdit() } : nil,
+                    onHoverZoneChange: enablesHoverClickToEdit && cardTitle != nil ? { hoverZone = $0 } : nil
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
@@ -526,13 +527,15 @@ struct SavyUpNextCardRow<Content: View>: View {
         }
         .onDisappear {
             if isArmed { armedId = nil }
+            hoverZone = .none
         }
-        .onHover { hovered in
-            guard enablesHoverClickToEdit else { return }
-            isHovering = hovered
+        .onChange(of: titleSession.isEditing) { _, editing in
+            if editing { hoverZone = .none }
         }
-        .environment(\.isHoveringSavyCard, enablesHoverClickToEdit && isHovering)
-        .environment(\.savyCardTitleClickToEdit, enablesHoverClickToEdit)
+        .environment(\.isHoveringSavyCard, enablesHoverClickToEdit && cardTitle != nil && hoverZone == .title)
+        .environment(\.isHoveringSavyCardBody, enablesHoverClickToEdit && cardTitle != nil && hoverZone == .body)
+        .environment(\.isSavyCardExternallyHoverTracked, true)
+        .environment(\.savyCardTitleClickToEdit, enablesHoverClickToEdit && cardTitle != nil)
         .savyCardTitleContext(titleSession)
         .accessibilityAction(named: "Change Title") { beginTitleEdit() }
         #if targetEnvironment(macCatalyst)
@@ -621,6 +624,7 @@ private struct SavyUpNextGestureHost: UIViewRepresentable {
     var onRename: (() -> Void)? = nil
     var titleSession: SavyCardTitleSession? = nil
     var onClickTitle: (() -> Void)? = nil
+    var onHoverZoneChange: ((SavyCardHoverZone) -> Void)? = nil
 
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
 
@@ -632,6 +636,7 @@ private struct SavyUpNextGestureHost: UIViewRepresentable {
         view.longPress.delegate = context.coordinator
         view.longPress.isEnabled = allowsReordering || onRename != nil
         view.tap.delegate = context.coordinator
+        view.hover.isEnabled = onHoverZoneChange != nil
         view.isAccessibilityElement = gestureAccessibilityIdentifier != nil
         view.accessibilityIdentifier = gestureAccessibilityIdentifier
         return view
@@ -640,8 +645,13 @@ private struct SavyUpNextGestureHost: UIViewRepresentable {
     func updateUIView(_ uiView: SavyUpNextGestureView, context: Context) {
         context.coordinator.parent = self
         uiView.longPress.isEnabled = allowsReordering || onRename != nil
+        uiView.hover.isEnabled = onHoverZoneChange != nil
         uiView.isAccessibilityElement = gestureAccessibilityIdentifier != nil
         uiView.accessibilityIdentifier = gestureAccessibilityIdentifier
+    }
+
+    static func dismantleUIView(_ uiView: SavyUpNextGestureView, coordinator: Coordinator) {
+        uiView.stopHoverTracking()
     }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
@@ -747,9 +757,14 @@ private final class SavyUpNextGestureView: UIView {
     fileprivate let pan = UIPanGestureRecognizer()
     fileprivate let longPress = UILongPressGestureRecognizer()
     fileprivate let tap = UITapGestureRecognizer()
+    fileprivate let hover = UIHoverGestureRecognizer()
     fileprivate var reorderArmed = false
     private var longPressStartY: CGFloat = 0
     private var panStartOffset: CGFloat = 0
+    private var hoverController: SavyHoverDelayController<SavyCardHoverZone>?
+    private var scrollOffsetObservation: NSKeyValueObservation?
+    private var lastScrollOffset: CGPoint?
+    private var lastHoverPointInWindow: CGPoint?
     #if targetEnvironment(macCatalyst)
     private var waitingForPanDirection = false
     private var acceptsPanMovement = false
@@ -776,10 +791,82 @@ private final class SavyUpNextGestureView: UIView {
         tap.require(toFail: longPress)
         tap.require(toFail: pan)
         addGestureRecognizer(tap)
+
+        hover.addTarget(self, action: #selector(handleHover))
+        addGestureRecognizer(hover)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        stopHoverTracking()
+        guard window != nil else { return }
+        var ancestor = superview
+        while let current = ancestor {
+            if let scrollView = current as? UIScrollView {
+                lastScrollOffset = scrollView.contentOffset
+                scrollOffsetObservation = scrollView.observe(\.contentOffset, options: [.new]) { [weak self] sv, _ in
+                    Task { @MainActor [weak self, weak sv] in
+                        guard let self, let sv else { return }
+                        let offset = sv.contentOffset
+                        if let previous = self.lastScrollOffset,
+                           abs(offset.x - previous.x) <= 0.5 && abs(offset.y - previous.y) <= 0.5 {
+                            return
+                        }
+                        self.lastScrollOffset = offset
+                        self.hoverController?.handleScroll(pointerLocation: self.lastHoverPointInWindow)
+                    }
+                }
+                break
+            }
+            ancestor = current.superview
+        }
+    }
+
+    func stopHoverTracking() {
+        scrollOffsetObservation?.invalidate()
+        scrollOffsetObservation = nil
+        lastScrollOffset = nil
+        lastHoverPointInWindow = nil
+        hoverController?.reset()
+    }
+
+    @objc private func handleHover() {
+        guard let coordinator, let onHoverZoneChange = coordinator.parent.onHoverZoneChange else { return }
+        let controller = hoverController ?? {
+            let created = SavyHoverDelayController<SavyCardHoverZone>(emptyTarget: .none) { zone in
+                onHoverZoneChange(zone)
+            }
+            hoverController = created
+            return created
+        }()
+        controller.onTargetChange = onHoverZoneChange
+
+        switch hover.state {
+        case .began, .changed:
+            guard let window else {
+                controller.updatePointer(target: .none)
+                return
+            }
+            let point = hover.location(in: window)
+            lastHoverPointInWindow = point
+            let zone: SavyCardHoverZone
+            if let session = coordinator.parent.titleSession,
+               session.containsTitlePoint(point, in: window) {
+                zone = .title
+            } else {
+                zone = .body
+            }
+            controller.updatePointer(target: zone, location: point)
+        case .ended, .cancelled, .failed:
+            lastHoverPointInWindow = nil
+            controller.updatePointer(target: .none)
+        default:
+            break
+        }
+    }
 
     @objc private func handleTap() {
         let point = window.map { tap.location(in: $0) }
@@ -902,6 +989,9 @@ struct SavyCardTypeLabel {
 struct SavyBandCard: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isEditingSavyCardTitle) private var isEditingTitle
+    @Environment(\.isHoveringSavyCardBody) private var isHoveringBody
+    @Environment(\.isSavyCardExternallyHoverTracked) private var isExternallyHoverTracked
+    @Environment(\.savyCardTitleClickToEdit) private var clickToEdit
     let bg: Color
     let fg: Color
     let accent: Color
@@ -970,6 +1060,34 @@ struct SavyBandCard: View {
         .background(bg)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(border))
+        .overlay(alignment: .trailing) {
+            if showsCompactBodyHoverCue {
+                SavyHoverEditPill(
+                    title: "Edit",
+                    accessibilityLabel: "Edit entry",
+                    accessibilityID: "editEntryBodyCue"
+                )
+                .padding(.trailing, 10)
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.12), value: showsCompactBodyHoverCue)
+    }
+
+    private var hasVisibleBodyContent: Bool {
+        guard !isCompact else { return false }
+        if let referenceText, !referenceText.isEmpty { return true }
+        if !signalText.isEmpty || !secondaryText.isEmpty { return true }
+        if (expandsContent || detail != .minimal),
+           previewHeight == nil || (signalText.isEmpty && secondaryText.isEmpty),
+           detailLine != nil {
+            return true
+        }
+        return false
+    }
+
+    private var showsCompactBodyHoverCue: Bool {
+        clickToEdit && !isEditingTitle && isHoveringBody && carouselDetails == nil && homeDetails == nil && !hasVisibleBodyContent
     }
 
     private var standardContent: some View {
@@ -979,38 +1097,47 @@ struct SavyBandCard: View {
 
             Rectangle().fill(accent).frame(width: 36, height: 2)
 
-            if !isCompact, let referenceText, !referenceText.isEmpty {
-                Text(referenceText)
-                    .font(.system(size: 11, weight: metadataWeight ?? .heavy))
-                    .tracking(1.5)
-                    .foregroundStyle(metadataColor ?? fg.opacity(0.7))
-                    .accessibilityIdentifier(referenceAccessibilityIdentifier ?? "cardReference")
-            }
+            if hasVisibleBodyContent {
+                VStack(alignment: .leading, spacing: 6) {
+                    if let referenceText, !referenceText.isEmpty {
+                        Text(referenceText)
+                            .font(.system(size: 11, weight: metadataWeight ?? .heavy))
+                            .tracking(1.5)
+                            .foregroundStyle(metadataColor ?? fg.opacity(0.7))
+                            .accessibilityIdentifier(referenceAccessibilityIdentifier ?? "cardReference")
+                    }
 
-            if !isCompact, !signalText.isEmpty {
-                Text(signalText)
-                    .font(.system(size: 13, weight: metadataWeight ?? .bold))
-                    .foregroundStyle(metadataColor ?? fg.opacity(0.8))
-                    .lineLimit(expandsContent && previewHeight == nil ? nil : (isCompact ? 1 : 2))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+                    if !signalText.isEmpty {
+                        Text(signalText)
+                            .font(.system(size: 13, weight: metadataWeight ?? .bold))
+                            .foregroundStyle(metadataColor ?? fg.opacity(0.8))
+                            .lineLimit(expandsContent && previewHeight == nil ? nil : 2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
-            if !isCompact, !secondaryText.isEmpty {
-                Text(secondaryText)
-                    .font(.system(size: 12, weight: metadataWeight ?? .medium))
-                    .foregroundStyle(metadataColor ?? fg.opacity(colorScheme == .dark ? 0.72 : 0.55))
-                    .lineLimit(expandsContent && previewHeight == nil ? nil : (isCompact ? 1 : secondaryLineLimit))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+                    if !secondaryText.isEmpty {
+                        Text(secondaryText)
+                            .font(.system(size: 12, weight: metadataWeight ?? .medium))
+                            .foregroundStyle(metadataColor ?? fg.opacity(colorScheme == .dark ? 0.72 : 0.55))
+                            .lineLimit(expandsContent && previewHeight == nil ? nil : secondaryLineLimit)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
-            if !isCompact, (expandsContent || detail != .minimal),
-               previewHeight == nil || (signalText.isEmpty && secondaryText.isEmpty),
-               let note = detailLine {
-                Text(note)
-                    .font(.system(size: 14, weight: metadataWeight ?? .regular))
-                    .foregroundStyle(metadataColor ?? fg.opacity(0.78))
-                    .lineLimit(expandsContent && previewHeight == nil ? nil : (detail == .full ? 3 : 1))
-                    .fixedSize(horizontal: false, vertical: true)
+                    if (expandsContent || detail != .minimal),
+                       previewHeight == nil || (signalText.isEmpty && secondaryText.isEmpty),
+                       let note = detailLine {
+                        Text(note)
+                            .font(.system(size: 14, weight: metadataWeight ?? .regular))
+                            .foregroundStyle(metadataColor ?? fg.opacity(0.78))
+                            .lineLimit(expandsContent && previewHeight == nil ? nil : (detail == .full ? 3 : 1))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .savyHoverEditableBody(
+                    isEnabled: clickToEdit,
+                    isExternallyHovered: isHoveringBody,
+                    usesExternalHover: isExternallyHoverTracked
+                )
             }
         }
     }
