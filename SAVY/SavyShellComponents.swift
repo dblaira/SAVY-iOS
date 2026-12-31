@@ -2,6 +2,12 @@ import SwiftUI
 import UIKit
 
 extension View {
+    /// Carries a background, photo, divider or bar to the screen's side edges when iOS keeps
+    /// part of the width for the clock and battery, as on iPhone Duo. Text and controls stay inside.
+    func savyFillsWidth() -> some View {
+        ignoresSafeArea(.container, edges: .horizontal)
+    }
+
     /// The white canvas travels with the header. Navy behind the ScrollView is exposed
     /// only above it during a pull. Extend white below the content for bottom bounce.
     func savyHeaderPageContent(minHeight: CGFloat) -> some View {
@@ -11,6 +17,7 @@ extension View {
                     SavyTheme.contentBackground
                         .frame(height: geometry.size.height + minHeight)
                 }
+                .savyFillsWidth()
                 .allowsHitTesting(false)
             }
     }
@@ -295,6 +302,7 @@ struct SavyBottomNavigationBar: View {
         VStack(spacing: 0) {
             topBandColor
                 .frame(height: navyTopBandHeight)
+                .savyFillsWidth()
 
             ZStack(alignment: .top) {
                 barBackground
@@ -306,6 +314,7 @@ struct SavyBottomNavigationBar: View {
                                 .allowsHitTesting(false)
                         }
                     }
+                    .savyFillsWidth()
 
                 HStack(alignment: .center, spacing: 0) {
                     ForEach(SavyNavigationSection.leadingSections) { section in
@@ -347,8 +356,9 @@ struct SavyBottomNavigationBar: View {
                 .offset(
                     y: -(RootHomeLayout.bottomNavNavyRiserHeight + RootHomeLayout.bottomNavigationTopPadding)
                 )
+                .savyFillsWidth()
         }
-        .background(barBackground.ignoresSafeArea(edges: .bottom))
+        .background(barBackground.ignoresSafeArea(edges: [.horizontal, .bottom]))
         .animation(SavyFabMenuMotion.open, value: navigationState.isRadialMenuPresented)
     }
 

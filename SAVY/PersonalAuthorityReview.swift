@@ -1100,7 +1100,7 @@ struct PersonalAuthorityReviewView: View {
         .padding(.vertical, 22)
         .background(Color(hex: 0x132740))
         .overlay(alignment: .bottom) {
-            Rectangle().fill(SavyTheme.crimson).frame(height: 5)
+            Rectangle().fill(SavyTheme.crimson).frame(height: 5).savyFillsWidth()
         }
     }
 
@@ -1337,7 +1337,7 @@ struct PersonalAuthorityReviewView: View {
         .padding(.vertical, 10)
         .background(Color(hex: 0x171715))
         .overlay(alignment: .top) {
-            Rectangle().fill(SavyTheme.crimson).frame(height: 4)
+            Rectangle().fill(SavyTheme.crimson).frame(height: 4).savyFillsWidth()
         }
     }
 }

@@ -531,6 +531,7 @@ struct EditorialHomeView: View {
                             .offset(y: max(0, -landscape.frame(in: .named("homeLandscapeScroll")).minY))
                         }
                         .clipped()
+                        .savyFillsWidth()
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                     }
@@ -677,6 +678,7 @@ struct EditorialHomeView: View {
             Rectangle()
                 .fill(SavyTheme.crimson)
                 .frame(height: RootHomeLayout.heroDividerHeight)
+                .savyFillsWidth()
         }
     }
 
@@ -2191,7 +2193,7 @@ private struct LeverageSectionView: View {
                         .background(SavyTheme.pageBackground)
                         .overlay(alignment: .bottom) {
                             if isPosts {
-                                Rectangle().fill(SavyTheme.headerDivider).frame(height: RootHomeLayout.heroDividerHeight)
+                                Rectangle().fill(SavyTheme.headerDivider).frame(height: RootHomeLayout.heroDividerHeight).savyFillsWidth()
                             }
                         }
                         .padding(.horizontal, -24)

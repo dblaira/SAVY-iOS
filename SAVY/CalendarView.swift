@@ -24,7 +24,7 @@ struct CalendarView: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         hero(proxy)
-                        Rectangle().fill(SavyTheme.headerDivider).frame(height: RootHomeLayout.heroDividerHeight)
+                        Rectangle().fill(SavyTheme.headerDivider).frame(height: RootHomeLayout.heroDividerHeight).savyFillsWidth()
                         VStack(spacing: 18) {
                             monthCard
                             dayHeader
