@@ -86,7 +86,7 @@ struct SavyReminderKindTabScreen: View {
         if hasPhotoBackground {
             VStack(spacing: 0) {
                 hero
-                Rectangle().fill(SavyTheme.headerDivider).frame(height: RootHomeLayout.heroDividerHeight)
+                Rectangle().fill(SavyTheme.headerDivider).frame(height: RootHomeLayout.heroDividerHeight).savyFillsWidth()
 
                 VStack(spacing: 0) {
                     activeBand
@@ -133,6 +133,7 @@ struct SavyReminderKindTabScreen: View {
                         }
                     }
                     .clipped()
+                    .savyFillsWidth()
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                 }
@@ -141,7 +142,7 @@ struct SavyReminderKindTabScreen: View {
         } else {
             VStack(spacing: 0) {
                 hero
-                Rectangle().fill(SavyTheme.headerDivider).frame(height: RootHomeLayout.heroDividerHeight)
+                Rectangle().fill(SavyTheme.headerDivider).frame(height: RootHomeLayout.heroDividerHeight).savyFillsWidth()
                 activeBand
                 completedBottomSection
             }

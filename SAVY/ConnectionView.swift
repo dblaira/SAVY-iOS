@@ -172,7 +172,7 @@ struct ConnectionView: View {
             .padding(.bottom, 28)
             .background(SavyTheme.pageBackground)
             .overlay(alignment: .bottom) {
-                Rectangle().fill(SavyTheme.headerDivider).frame(height: RootHomeLayout.heroDividerHeight)
+                Rectangle().fill(SavyTheme.headerDivider).frame(height: RootHomeLayout.heroDividerHeight).savyFillsWidth()
             }
             .padding(.horizontal, -ConnectionLayout.horizontalPadding)
             .accessibilityIdentifier("connectionPageHeader")
